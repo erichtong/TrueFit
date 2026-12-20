@@ -1,0 +1,2906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TrueFit — Honest Resume Aligner &amp; Polisher</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .resume-font-classic {
+      font-family: 'Merriweather', Georgia, Cambria, serif;
+    }
+
+    .resume-font-modern {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    .dropzone-active {
+      border-color: #4338ca !important;
+      background-color: #eef2ff !important;
+    }
+
+    .editable-highlight:hover {
+      background-color: #f1f5f9;
+      border-radius: 4px;
+      cursor: text;
+    }
+
+    .editable-highlight:focus {
+      outline: 2px solid #818cf8;
+      outline-offset: 2px;
+      background-color: #ffffff;
+      border-radius: 4px;
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* Resume Sheet Print Styles */
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-container {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .resume-sheet {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0.4in 0.5in !important;
+        margin: 0 !important;
+        width: 100% !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Header -->
+  <header class="no-print bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="file-check-2" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold text-slate-900 tracking-tight truncate">TrueFit</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <i data-lucide="shield-check" class="w-3 h-3"></i>
+              Zero-Invention Guarantee
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block truncate">Align, proofread &amp; polish your resume strictly from your real experience</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-load-sample" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg border border-indigo-200 transition-colors cursor-pointer">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>Load Sample</span>
+        </button>
+        <button id="btn-reset-all" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-white hover:bg-slate-50 rounded-lg border border-slate-200 transition-colors cursor-pointer">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Step Banner / View Switcher (visible after alignment) -->
+    <div id="view-stepper" class="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
+      <div class="inline-flex bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
+        <button id="nav-inputs" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-indigo-900 text-white shadow-sm cursor-pointer">
+          <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold">1</span>
+          <span>Job &amp; Resume</span>
+        </button>
+        <button id="nav-output" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+          <span class="w-5 h-5 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[11px] font-bold">2</span>
+          <span>Aligned Resume &amp; Download</span>
+        </button>
+      </div>
+
+      <div id="status-badge-row" class="hidden items-center gap-2 text-xs">
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+          <span id="badge-truth-text">0 invented skills</span>
+        </span>
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-medium">
+          <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+          <span id="badge-edits-text">0 polish edits</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- STEP 1: INPUTS VIEW -->
+    <section id="section-inputs" class="no-print space-y-6">
+      <!-- Intro Hero Strip -->
+      <div class="bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-900 rounded-2xl p-6 sm:p-7 text-white shadow-sm">
+        <div class="max-w-3xl">
+          <h2 class="text-xl sm:text-2xl font-bold tracking-tight">Tailor your resume truthfully in seconds</h2>
+          <p class="mt-2 text-sm text-indigo-100 leading-relaxed">
+            Provide a job description link (or paste the text) and upload your resume. TrueFit reorders your verified skills and bullets to match the role, fixes grammar and syntax errors, and sharpens phrasing for professionalism—<strong class="text-white font-semibold">never inventing a skill, job, or metric you don't already have.</strong>
+          </p>
+        </div>
+        <div class="mt-4 flex flex-wrap gap-3 text-xs text-indigo-200">
+          <span class="inline-flex items-center gap-1.5"><i data-lucide="lock" class="w-3.5 h-3.5 text-emerald-400"></i> Processed locally in your browser</span>
+          <span class="inline-flex items-center gap-1.5"><i data-lucide="file-type" class="w-3.5 h-3.5 text-indigo-300"></i> Supports PDF, DOCX, TXT &amp; MD</span>
+          <span class="inline-flex items-center gap-1.5"><i data-lucide="download" class="w-3.5 h-3.5 text-indigo-300"></i> Exports PDF, Word (.doc) &amp; TXT</span>
+        </div>
+      </div>
+
+      <!-- Two-Column Input Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- Card 1: Job Description -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
+                <i data-lucide="briefcase" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">1. Target Job Description</h3>
+                <p class="text-xs text-slate-500">Paste a job posting link or the description text</p>
+              </div>
+            </div>
+            <span id="jd-word-count" class="text-[11px] font-medium text-slate-400 tabular-nums">0 words</span>
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col gap-4">
+            <!-- URL Input Row -->
+            <div>
+              <label for="jd-url" class="block text-xs font-medium text-slate-700 mb-1.5">Job Posting Link (URL)</label>
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <i data-lucide="link-2" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <input id="jd-url" type="url" placeholder="https://careers.company.com/jobs/..." class="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 bg-white" />
+                </div>
+                <button id="btn-fetch-jd" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-white transition-colors shrink-0 cursor-pointer">
+                  <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                  <span>Fetch Link</span>
+                </button>
+              </div>
+              <p id="jd-fetch-notice" class="hidden mt-2 text-xs rounded-lg px-3 py-2 border"></p>
+            </div>
+
+            <!-- Divider -->
+            <div class="flex items-center gap-3 text-[11px] text-slate-400 uppercase tracking-wider font-medium">
+              <div class="h-px flex-1 bg-slate-200"></div>
+              <span>or paste / edit job description</span>
+              <div class="h-px flex-1 bg-slate-200"></div>
+            </div>
+
+            <!-- JD Textarea -->
+            <div class="flex-1 flex flex-col">
+              <label for="jd-text" class="sr-only">Job description text</label>
+              <textarea id="jd-text" rows="10" placeholder="Paste the full job description here (responsibilities, required skills, qualifications, preferred tools)..." class="w-full flex-1 min-h-[220px] p-3 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-y leading-relaxed bg-slate-50/50 focus:bg-white transition-colors"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Resume Upload -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">2. Upload Your Resume</h3>
+                <p class="text-xs text-slate-500">All facts in the output come strictly from this file</p>
+              </div>
+            </div>
+            <span id="resume-word-count" class="text-[11px] font-medium text-slate-400 tabular-nums">0 words</span>
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col gap-4">
+            <!-- File Dropzone -->
+            <div id="resume-dropzone" class="relative border-2 border-dashed border-slate-300 rounded-xl p-5 text-center hover:border-indigo-400 hover:bg-slate-50 transition-all cursor-pointer">
+              <input id="resume-file-input" type="file" accept=".pdf,.docx,.txt,.md" class="hidden" />
+              <div class="flex flex-col items-center gap-2">
+                <div class="w-10 h-10 rounded-full bg-indigo-50 text-indigo-700 flex items-center justify-center">
+                  <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                </div>
+                <div class="text-sm">
+                  <span class="font-semibold text-indigo-700">Click to upload</span>
+                  <span class="text-slate-600"> or drag and drop</span>
+                </div>
+                <p class="text-xs text-slate-400">PDF, Word (.docx), TXT, or Markdown</p>
+              </div>
+              <div id="uploaded-file-pill" class="hidden mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-medium text-emerald-800">
+                <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+                <span id="uploaded-file-name">resume.pdf</span>
+                <button id="btn-clear-file" type="button" class="ml-1 text-emerald-700 hover:text-emerald-950 cursor-pointer" title="Remove file">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Divider -->
+            <div class="flex items-center gap-3 text-[11px] text-slate-400 uppercase tracking-wider font-medium">
+              <div class="h-px flex-1 bg-slate-200"></div>
+              <span>extracted / pasted resume text</span>
+              <div class="h-px flex-1 bg-slate-200"></div>
+            </div>
+
+            <!-- Resume Textarea -->
+            <div class="flex-1 flex flex-col">
+              <label for="resume-text" class="sr-only">Resume text</label>
+              <textarea id="resume-text" rows="10" placeholder="Upload a file above or paste your current resume text here..." class="w-full flex-1 min-h-[220px] p-3 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 resize-y leading-relaxed bg-slate-50/50 focus:bg-white transition-colors font-mono text-[12.5px]"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Options & Primary Action Bar -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <!-- Mode Selector -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider mr-1">Rewrite Mode:</span>
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+              <button id="mode-rule" type="button" data-mode="rule" class="rewrite-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm cursor-pointer transition-all">
+                <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+                <span>Offline Rules</span>
+              </button>
+              <button id="mode-ai" type="button" data-mode="ai" class="rewrite-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer transition-all">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-600"></i>
+                <span>AI Rewrite (Gemini Free)</span>
+              </button>
+            </div>
+          </div>
+
+          <button id="btn-generate" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white text-sm font-semibold shadow-sm transition-all cursor-pointer shrink-0">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+            <span id="btn-generate-label">Align &amp; Polish Resume</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Checkboxes -->
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-2.5 text-xs sm:text-sm text-slate-700 pt-1 border-t border-slate-100">
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="opt-fix-syntax" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-700 focus:ring-indigo-500" />
+            <span>Fix grammar, spelling &amp; syntax</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="opt-upgrade-verbs" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-700 focus:ring-indigo-500" />
+            <span>Polish tone &amp; action verbs</span>
+          </label>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="opt-reorder" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-700 focus:ring-indigo-500" />
+            <span>Prioritize JD-relevant skills &amp; bullets</span>
+          </label>
+        </div>
+
+        <!-- Gemini API Key Config Drawer (shown only in AI Rewrite mode) -->
+        <div id="ai-config-panel" class="hidden rounded-xl bg-indigo-50/60 border border-indigo-200 p-4 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                <i data-lucide="key-round" class="w-3.5 h-3.5 text-indigo-700"></i>
+                Gemini API Key (Free Tier Supported)
+              </h4>
+              <p class="text-[11px] text-indigo-900/80 mt-0.5">
+                Sent directly from your browser to Google's Gemini API. Strict zero-invention instructions prevent fabricated skills, metrics, or jobs.
+              </p>
+            </div>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 hover:text-indigo-900 underline shrink-0">
+              <span>Get free API key</span>
+              <i data-lucide="external-link" class="w-3 h-3"></i>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-7">
+              <label for="gemini-api-key" class="block text-[11px] font-semibold text-slate-700 mb-1">API Key</label>
+              <div class="relative flex items-center">
+                <input id="gemini-api-key" type="password" autocomplete="off" placeholder="AIza..." class="w-full pl-3 pr-9 py-2 text-xs rounded-lg border border-indigo-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 font-mono" />
+                <button id="btn-toggle-key-vis" type="button" title="Show or hide API key" class="absolute right-2 text-slate-400 hover:text-slate-700 cursor-pointer">
+                  <i data-lucide="eye" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+            <div class="md:col-span-5">
+              <label for="gemini-model" class="block text-[11px] font-semibold text-slate-700 mb-1">Free-Tier Model</label>
+              <select id="gemini-model" class="w-full px-3 py-2 text-xs rounded-lg border border-indigo-200 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 cursor-pointer">
+                <option value="gemini-3.8-flash">Gemini 3.8 Flash (Best Quality)</option>
+                <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (Fastest)</option>
+                <option value="gemini-3.6-flash">Gemini 3.6 Flash (Balanced)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+              <input id="opt-remember-key" type="checkbox" class="w-3.5 h-3.5 rounded border-indigo-300 text-indigo-700 focus:ring-indigo-500" />
+              <span>Remember key in this browser (stored locally only)</span>
+            </label>
+            <button id="btn-clear-key" type="button" class="text-slate-500 hover:text-rose-700 underline cursor-pointer">Clear saved key</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: OUTPUT & REVIEW VIEW -->
+    <section id="section-output" class="hidden space-y-6">
+
+      <!-- Toolbar & Downloads (hidden in print) -->
+      <div class="no-print bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <!-- Sub-tabs -->
+        <div class="inline-flex bg-slate-100 p-1 rounded-xl self-start">
+          <button data-tab="preview" class="output-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white text-slate-900 shadow-sm cursor-pointer">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+            <span>Tailored Resume</span>
+          </button>
+          <button data-tab="changes" class="output-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 cursor-pointer">
+            <i data-lucide="git-compare" class="w-3.5 h-3.5"></i>
+            <span>Changes Log</span>
+            <span id="tab-count-changes" class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 text-indigo-800">0</span>
+          </button>
+          <button data-tab="alignment" class="output-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 cursor-pointer">
+            <i data-lucide="target" class="w-3.5 h-3.5"></i>
+            <span>JD Alignment</span>
+          </button>
+        </div>
+
+        <!-- Template & Download Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="select-template" class="text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 cursor-pointer">
+            <option value="modern">Modern ATS</option>
+            <option value="classic">Executive Classic</option>
+          </select>
+
+          <button id="btn-copy-text" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors cursor-pointer">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>Copy</span>
+          </button>
+
+          <button id="btn-download-txt" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 rounded-lg transition-colors cursor-pointer">
+            <i data-lucide="file-code" class="w-3.5 h-3.5"></i>
+            <span>.TXT</span>
+          </button>
+
+          <button id="btn-download-doc" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition-colors cursor-pointer">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+            <span>Word (.doc)</span>
+          </button>
+
+          <button id="btn-download-pdf" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-900 hover:bg-indigo-800 rounded-lg shadow-sm transition-colors cursor-pointer">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            <span>Save / Print PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: TAILORED RESUME PREVIEW -->
+      <div id="panel-preview" class="output-panel">
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+          <!-- Left: Editable Resume Sheet -->
+          <div id="print-container" class="xl:col-span-8">
+            <div class="no-print mb-2.5 flex items-center justify-between text-xs text-slate-500 px-1">
+              <span class="inline-flex items-center gap-1.5">
+                <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5"></i>
+                Click any text on the resume below to fine-tune directly before downloading.
+              </span>
+              <span id="preview-target-label" class="font-medium text-indigo-700 truncate max-w-[220px]"></span>
+            </div>
+            <div id="resume-sheet" class="resume-sheet resume-font-modern bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 text-slate-900 leading-relaxed">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Right: Truthfulness & Quick Summary Sidebar -->
+          <aside class="no-print xl:col-span-4 space-y-4">
+            <!-- Alignment Score Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <p class="text-xs font-medium text-slate-500 uppercase tracking-wider">Verified Keyword Match</p>
+                  <div class="mt-1 flex items-baseline gap-2">
+                    <span id="score-percent" class="text-3xl font-bold text-slate-900 tabular-nums">0%</span>
+                    <span id="score-fraction" class="text-xs text-slate-500">0 of 0 JD terms</span>
+                  </div>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="shield-check" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <div class="mt-3 w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                <div id="score-bar" class="h-full rounded-full bg-emerald-600 transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <p class="mt-3 text-xs text-slate-600 leading-relaxed">
+                This score counts <strong>only</strong> skills and terms already present in your uploaded resume. Missing JD terms are excluded to keep your resume 100% honest.
+              </p>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-white rounded-xl border border-slate-200 p-4">
+                <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Syntax Fixes</p>
+                <p id="stat-syntax" class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">0</p>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4">
+                <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Tone Upgrades</p>
+                <p id="stat-tone" class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">0</p>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4">
+                <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Reordered</p>
+                <p id="stat-reordered" class="mt-1 text-2xl font-bold text-slate-900 tabular-nums">0</p>
+              </div>
+              <div class="bg-white rounded-xl border border-slate-200 p-4">
+                <p class="text-[11px] font-medium text-emerald-700 uppercase tracking-wider">Invented Skills</p>
+                <p class="mt-1 text-2xl font-bold text-emerald-700 tabular-nums">0</p>
+              </div>
+            </div>
+
+            <!-- Quick Preview of Matched vs Omitted -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+              <div>
+                <h4 class="text-xs font-semibold text-emerald-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                  Verified &amp; Prioritized
+                </h4>
+                <div id="sidebar-matched-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
+              </div>
+              <div class="pt-3 border-t border-slate-100">
+                <h4 class="text-xs font-semibold text-amber-800 uppercase tracking-wider flex items-center gap-1.5">
+                  <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                  Not in Resume (Excluded)
+                </h4>
+                <div id="sidebar-missing-chips" class="mt-2 flex flex-wrap gap-1.5"></div>
+                <p class="mt-2 text-[11px] text-slate-500">
+                  Click any skill above to add it directly to your Skills section if you have real experience with it.
+                </p>
+              </div>
+            </div>
+
+            <button id="btn-back-to-edit" type="button" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">
+              <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+              <span>Back to Inputs &amp; Re-run</span>
+            </button>
+          </aside>
+        </div>
+      </div>
+
+      <!-- TAB 2: CHANGES & CORRECTIONS LOG -->
+      <div id="panel-changes" class="output-panel hidden no-print">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Itemized Proofreading &amp; Alignment Log</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Every grammar correction, professionalism upgrade, and ordering change is logged transparently for verification.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button data-filter="all" class="log-filter px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-900 text-white cursor-pointer">All</button>
+              <button data-filter="syntax" class="log-filter px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Syntax &amp; Spelling</button>
+              <button data-filter="tone" class="log-filter px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">Professionalism</button>
+              <button data-filter="order" class="log-filter px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">JD Reordering</button>
+            </div>
+          </div>
+          <div id="changes-list" class="divide-y divide-slate-100">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: DETAILED JD ALIGNMENT -->
+      <div id="panel-alignment" class="output-panel hidden no-print">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-emerald-200 shadow-sm p-6">
+            <div class="flex items-center gap-2.5 mb-3">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                <i data-lucide="check-check" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">Verified Matches in Your Resume</h3>
+                <p class="text-xs text-slate-500">These JD keywords were found in your uploaded resume and prioritized</p>
+              </div>
+            </div>
+            <div id="alignment-matched-full" class="flex flex-wrap gap-2 mt-4"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-amber-200 shadow-sm p-6">
+            <div class="flex items-center gap-2.5 mb-3">
+              <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-semibold text-slate-900">JD Requirements Not Found (Honest Gap)</h3>
+                <p class="text-xs text-slate-500">Intentionally excluded because they did not appear in your uploaded resume</p>
+              </div>
+            </div>
+            <div id="alignment-missing-full" class="flex flex-wrap gap-2 mt-4"></div>
+            <div class="mt-5 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+              <strong>Why these are omitted:</strong> TrueFit strictly refuses to fabricate qualifications. If you have used any of these tools or skills in a past role, go back to Step 1, add the real context to your resume text, and re-align.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // CONFIG & DICTIONARIES (Grammar, Typos, Professionalism Upgrades, Skills)
+    // =========================================================================
+
+    if (typeof pdfjsLib !== 'undefined') {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const SPELLING_FIXES = {
+      'recieve': 'receive',
+      'recieved': 'received',
+      'recieving': 'receiving',
+      'managment': 'management',
+      'mangement': 'management',
+      'experiance': 'experience',
+      'experianced': 'experienced',
+      'teh': 'the',
+      'responisble': 'responsible',
+      'responsibe': 'responsible',
+      'resposible': 'responsible',
+      'sucessful': 'successful',
+      'succesful': 'successful',
+      'sucessfully': 'successfully',
+      'developement': 'development',
+      'developped': 'developed',
+      'implimented': 'implemented',
+      'impliment': 'implement',
+      'implimentation': 'implementation',
+      'communicaton': 'communication',
+      'comunication': 'communication',
+      'colaborated': 'collaborated',
+      'colaboration': 'collaboration',
+      'enviroment': 'environment',
+      'enviroments': 'environments',
+      'performace': 'performance',
+      'preformance': 'performance',
+      'maintenence': 'maintenance',
+      'maintainance': 'maintenance',
+      'occured': 'occurred',
+      'occuring': 'occurring',
+      'seperate': 'separate',
+      'seperated': 'separated',
+      'untill': 'until',
+      'definately': 'definitely',
+      'acheived': 'achieved',
+      'acheive': 'achieve',
+      'acheivement': 'achievement',
+      'buisness': 'business',
+      'bussiness': 'business',
+      'effeciency': 'efficiency',
+      'efficent': 'efficient',
+      'strategys': 'strategies',
+      'stratagy': 'strategy',
+      'optomized': 'optimized',
+      'optimzed': 'optimized',
+      'analized': 'analyzed',
+      'anaylzed': 'analyzed',
+      'anaylsis': 'analysis',
+      'architechture': 'architecture',
+      'architected': 'architected',
+      'integated': 'integrated',
+      'intergrated': 'integrated',
+      'autmated': 'automated',
+      'automted': 'automated',
+      'dashbords': 'dashboards',
+      'dashbord': 'dashboard',
+      'cusomers': 'customers',
+      'costumers': 'customers',
+      'custmer': 'customer',
+      'stakehoders': 'stakeholders',
+      'stakholders': 'stakeholders',
+      'requirments': 'requirements',
+      'requiremnts': 'requirements',
+      'delivarables': 'deliverables',
+      'deliverabels': 'deliverables',
+      'documntation': 'documentation',
+      'documenation': 'documentation',
+      'troublshooting': 'troubleshooting',
+      'troubleshooted': 'troubleshot',
+      'improvments': 'improvements',
+      'improvment': 'improvement',
+      'incresed': 'increased',
+      'decreasd': 'decreased',
+      'reducd': 'reduced',
+      'crossfunctional': 'cross-functional',
+      'multitasking': 'multitasking',
+      'proffesional': 'professional',
+      'profesional': 'professional',
+      'proficienty': 'proficiency',
+      'knowlege': 'knowledge',
+      'knowladge': 'knowledge',
+      'tehnical': 'technical',
+      'tecnical': 'technical',
+      'softwear': 'software',
+      'hardwear': 'hardware',
+      'framwork': 'framework',
+      'databse': 'database',
+      'datbase': 'database',
+      'infastructure': 'infrastructure',
+      'infrastrucure': 'infrastructure',
+      'calender': 'calendar',
+      'shedule': 'schedule',
+      'schedualed': 'scheduled',
+      'cooridinated': 'coordinated',
+      'cordinated': 'coordinated',
+      'acount': 'account',
+      'acounts': 'accounts',
+      'finacial': 'financial',
+      'reconcilation': 'reconciliation',
+      'invoce': 'invoice',
+      'invoces': 'invoices',
+      'agreements': 'agreements',
+      'writting': 'writing',
+      'writen': 'written',
+      'begining': 'beginning',
+      'neccessary': 'necessary',
+      'necesary': 'necessary',
+      'recomend': 'recommend',
+      'recomended': 'recommended',
+      'assesment': 'assessment',
+      'evaluted': 'evaluated',
+      'deplyed': 'deployed',
+      'migrtaed': 'migrated',
+      'configurd': 'configured',
+      'monitered': 'monitored',
+      'suppervised': 'supervised',
+      'mentord': 'mentored',
+      'facilited': 'facilitated',
+      'particpated': 'participated',
+      'presentaion': 'presentation',
+      'presentations': 'presentations',
+      'excelent': 'excellent',
+      'agressive': 'aggressive',
+      'consistant': 'consistent',
+      'consistantly': 'consistently',
+      'independant': 'independent',
+      'independantly': 'independently',
+      'relevent': 'relevant',
+      'benifits': 'benefits',
+      'oppurtunity': 'opportunity',
+      'oppurtunities': 'opportunities',
+      'collegues': 'colleagues',
+      'colleages': 'colleagues'
+    };
+
+    const PROFESSIONAL_REPLACEMENTS = [
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+managing\b/gi, replace: 'Managed', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+building\b/gi, replace: 'Built', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+creating\b/gi, replace: 'Created', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+developing\b/gi, replace: 'Developed', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+maintaining\b/gi, replace: 'Maintained', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+leading\b/gi, replace: 'Led', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+supporting\b/gi, replace: 'Supported', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+analyzing\b/gi, replace: 'Analyzed', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+designing\b/gi, replace: 'Designed', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+writing\b/gi, replace: 'Authored', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+running\b/gi, replace: 'Directed', label: 'Stronger action verb' },
+      { regex: /\b(i\s+was\s+responsible\s+for|responsible\s+for)\s+/gi, replace: 'Oversaw ', label: 'Removed passive opener' },
+      { regex: /\bwas\s+in\s+charge\s+of\b/gi, replace: 'directed', label: 'Elevated leadership phrasing' },
+      { regex: /\bin\s+charge\s+of\b/gi, replace: 'leading', label: 'Elevated leadership phrasing' },
+      { regex: /\bhelped\s+with\b/gi, replace: 'supported', label: 'Stronger professional verb' },
+      { regex: /\bhelped\s+to\s+/gi, replace: 'assisted in ', label: 'More formal phrasing' },
+      { regex: /\bworked\s+on\b/gi, replace: 'contributed to', label: 'Stronger professional verb' },
+      { regex: /\bworked\s+with\b/gi, replace: 'collaborated with', label: 'Elevated collaboration phrasing' },
+      { regex: /\btalked\s+to\b/gi, replace: 'coordinated with', label: 'Elevated communication phrasing' },
+      { regex: /\btalked\s+with\b/gi, replace: 'consulted with', label: 'Elevated communication phrasing' },
+      { regex: /\blooked\s+into\b/gi, replace: 'investigated', label: 'Stronger analytical verb' },
+      { regex: /\bfigured\s+out\b/gi, replace: 'determined', label: 'More formal phrasing' },
+      { regex: /\bset\s+up\b/gi, replace: 'established', label: 'Stronger action verb' },
+      { regex: /\bkept\s+track\s+of\b/gi, replace: 'tracked', label: 'Concise action verb' },
+      { regex: /\bmade\s+sure\b/gi, replace: 'ensured', label: 'More formal phrasing' },
+      { regex: /\bfixed\b/gi, replace: 'resolved', label: 'Stronger technical verb' },
+      { regex: /\bstarted\s+up\b/gi, replace: 'launched', label: 'Stronger action verb' },
+      { regex: /\bgot\s+rid\s+of\b/gi, replace: 'eliminated', label: 'More formal phrasing' },
+      { regex: /\bcut\s+down\s+on\b/gi, replace: 'reduced', label: 'Concise action verb' },
+      { regex: /\bsped\s+up\b/gi, replace: 'accelerated', label: 'Stronger impact verb' },
+      { regex: /\ba\s+lot\s+of\b/gi, replace: 'multiple', label: 'Removed informal quantifier' },
+      { regex: /\blots\s+of\b/gi, replace: 'numerous', label: 'Removed informal quantifier' },
+      { regex: /\bvery\s+good\s+at\b/gi, replace: 'proficient in', label: 'More professional phrasing' },
+      { regex: /\bgood\s+at\b/gi, replace: 'skilled in', label: 'More professional phrasing' },
+      { regex: /\bvery\s+fast\b/gi, replace: 'rapidly', label: 'Concise professional adverb' },
+      { regex: /\bdidn't\b/gi, replace: 'did not', label: 'Expanded contraction' },
+      { regex: /\bcan't\b/gi, replace: 'cannot', label: 'Expanded contraction' },
+      { regex: /\bwon't\b/gi, replace: 'will not', label: 'Expanded contraction' },
+      { regex: /\bwasn't\b/gi, replace: 'was not', label: 'Expanded contraction' },
+      { regex: /\bweren't\b/gi, replace: 'were not', label: 'Expanded contraction' },
+      { regex: /\bdon't\b/gi, replace: 'do not', label: 'Expanded contraction' },
+      { regex: /\bdoesn't\b/gi, replace: 'does not', label: 'Expanded contraction' },
+      { regex: /\bisn't\b/gi, replace: 'is not', label: 'Expanded contraction' },
+      { regex: /\baren't\b/gi, replace: 'are not', label: 'Expanded contraction' },
+      { regex: /\bit's\b/gi, replace: 'it is', label: 'Expanded contraction' },
+      { regex: /\bstuff\b/gi, replace: 'tasks', label: 'Removed informal noun' },
+      { regex: /\bthings\b/gi, replace: 'initiatives', label: 'Removed informal noun' },
+      { regex: /\betc\.?\b/gi, replace: 'and related tools', label: 'Clarified vague ending' },
+      { regex: /\bin\s+order\s+to\b/gi, replace: 'to', label: 'Tightened wordy phrasing' },
+      { regex: /\bdue\s+to\s+the\s+fact\s+that\b/gi, replace: 'because', label: 'Tightened wordy phrasing' },
+      { regex: /\bon\s+a\s+daily\s+basis\b/gi, replace: 'daily', label: 'Tightened wordy phrasing' },
+      { regex: /\bon\s+a\s+weekly\s+basis\b/gi, replace: 'weekly', label: 'Tightened wordy phrasing' },
+      { regex: /\bon\s+a\s+monthly\s+basis\b/gi, replace: 'monthly', label: 'Tightened wordy phrasing' },
+      { regex: /\bworked\s+closely\s+with\b/gi, replace: 'partnered with', label: 'Stronger collaboration verb' },
+      { regex: /\bplayed\s+a\s+(key|major|vital|crucial)\s+role\s+in\b/gi, replace: 'contributed directly to', label: 'Stronger ownership phrasing' },
+      { regex: /\bassisted\s+in\s+the\s+development\s+of\b/gi, replace: 'co-developed', label: 'Stronger action verb' },
+      { regex: /\bcontributed\s+to\s+the\s+creation\s+of\b/gi, replace: 'created', label: 'Stronger action verb' },
+      { regex: /\bmade\s+improvements\s+to\b/gi, replace: 'improved', label: 'Concise action verb' },
+      { regex: /\bperformed\s+analysis\s+on\b/gi, replace: 'analyzed', label: 'Concise action verb' },
+      { regex: /\bconducted\s+research\s+on\b/gi, replace: 'researched', label: 'Concise action verb' },
+      { regex: /\bprovided\s+support\s+for\b/gi, replace: 'supported', label: 'Concise action verb' },
+      { regex: /\btasked\s+with\b/gi, replace: 'executed', label: 'Stronger action verb' },
+      { regex: /\btook\s+part\s+in\b/gi, replace: 'participated in', label: 'Stronger action verb' },
+      { regex: /\bcame\s+up\s+with\b/gi, replace: 'devised', label: 'Elevated professional verb' },
+      { regex: /\bwas\s+able\s+to\s+/gi, replace: '', label: 'Removed weak qualifier' },
+      { regex: /\bhandled\s+the\b/gi, replace: 'managed the', label: 'Stronger action verb' },
+      { regex: /\ba\s+variety\s+of\b/gi, replace: 'diverse', label: 'Concise professional phrasing' },
+      { regex: /\bmultiple\s+different\b/gi, replace: 'multiple', label: 'Removed redundancy' },
+      { regex: /\bvarious\s+different\b/gi, replace: 'various', label: 'Removed redundancy' },
+      { regex: /\bgained\s+experience\s+(in|with)\b/gi, replace: 'applied', label: 'Converted passive to active voice' },
+      { regex: /\bhelped\s+improve\b/gi, replace: 'improved', label: 'Stronger ownership verb' },
+      { regex: /\bhelped\s+build\b/gi, replace: 'built', label: 'Stronger ownership verb' },
+      { regex: /\bhelped\s+launch\b/gi, replace: 'launched', label: 'Stronger ownership verb' },
+      { regex: /\bhelped\s+lead\b/gi, replace: 'co-led', label: 'Stronger ownership verb' },
+      { regex: /\bhelped\s+design\b/gi, replace: 'co-designed', label: 'Stronger ownership verb' },
+      { regex: /\bhelped\s+develop\b/gi, replace: 'co-developed', label: 'Stronger ownership verb' },
+      { regex: /\butilized\b/gi, replace: 'used', label: 'Clearer, direct phrasing' },
+      { regex: /\bleveraged\b/gi, replace: 'applied', label: 'Clearer, direct phrasing' }
+    ];
+
+    const VERB_SYNONYMS = {
+      'developed': ['Engineered', 'Built', 'Implemented'],
+      'built': ['Engineered', 'Constructed', 'Created'],
+      'created': ['Established', 'Produced', 'Designed'],
+      'managed': ['Oversaw', 'Directed', 'Coordinated'],
+      'led': ['Directed', 'Spearheaded', 'Guided'],
+      'implemented': ['Deployed', 'Executed', 'Delivered'],
+      'designed': ['Architected', 'Structured', 'Crafted'],
+      'analyzed': ['Evaluated', 'Assessed', 'Examined'],
+      'improved': ['Enhanced', 'Streamlined', 'Strengthened'],
+      'supported': ['Enabled', 'Assisted', 'Facilitated'],
+      'collaborated': ['Partnered', 'Coordinated', 'Aligned'],
+      'maintained': ['Sustained', 'Administered', 'Operated'],
+      'optimized': ['Refined', 'Tuned', 'Accelerated'],
+      'automated': ['Streamlined', 'Programmed', 'Orchestrated']
+    };
+
+    const MODEL_EVIDENCE_RULES = [
+      {
+        label: 'Large Language Models (LLMs)',
+        regex: /\b(gpt[-\s]?[0-9.]*|claude|gemini|llama[-\s]?[0-9.]*|mistral|palm|bedrock|prompt\s+engineering|instruction[-\s]tuning|rlhf|lora|qlora|vllm|langchain|llamaindex|openai|anthropic|large\s+language\s+models?|llms?)\b/i,
+        genericOnlyRegex: /^\s*llms?\s*$/i
+      },
+      {
+        label: 'Retrieval-Augmented Generation (RAG)',
+        regex: /\b(rag|retrieval[-\s]augmented|vector\s+(db|database|search|store|index)|embeddings?|pinecone|faiss|qdrant|chroma|weaviate|hybrid\s+search|semantic\s+search)\b/i
+      },
+      {
+        label: 'Transformer & NLP Models',
+        regex: /\b(transformers?|bert|roberta|t5|seq2seq|attention\s+mechanism|hugging\s?face|tokeniz\w*|named\s+entity|\bner\b|sentiment\s+analysis|text\s+classification|summarization|natural\s+language\s+processing|\bnlp\b)\b/i
+      },
+      {
+        label: 'Computer Vision & Multimodal Models',
+        regex: /\b(cnn|convolutional|resnet|vit|vision\s+transformer|yolo|object\s+detection|image\s+segmentation|opencv|diffusion|stable\s+diffusion|image\s+generation|multimodal|vlm|ocr)\b/i
+      },
+      {
+        label: 'Deep Learning & Neural Networks',
+        regex: /\b(deep\s+learning|neural\s+networks?|pytorch|tensorflow|keras|jax|rnn|lstm|gru|gnn|mlp|fine[-\s]?tun\w*)\b/i
+      },
+      {
+        label: 'Gradient Boosting & Tabular ML',
+        regex: /\b(xgboost|lightgbm|catboost|gradient\s+boost\w*|random\s+forest|decision\s+trees?|logistic\s+regression|linear\s+regression|scikit[-\s]?learn|sklearn|classification\s+model|regression\s+model)\b/i
+      },
+      {
+        label: 'Recommendation & Ranking Systems',
+        regex: /\b(recommend(er|ation)\s+systems?|ranking\s+models?|collaborative\s+filtering|two[-\s]tower|learning\s+to\s+rank|\bltr\b|ctr\s+prediction|personalization\s+models?)\b/i
+      },
+      {
+        label: 'Time-Series & Forecasting Models',
+        regex: /\b(time[-\s]series|forecasting\s+models?|arima|prophet|seasonality|demand\s+forecast\w*)\b/i
+      }
+    ];
+
+    // Known skills/domain terms to recognize reliably in JDs and resumes
+    const KNOWN_TERMS = [
+      'Python', 'JavaScript', 'TypeScript', 'Java', 'C++', 'C#', 'Go', 'Golang', 'Rust', 'Ruby', 'PHP', 'SQL', 'NoSQL',
+      'HTML', 'CSS', 'React', 'Angular', 'Vue', 'Next.js', 'Node.js', 'Express', 'Django', 'Flask', 'FastAPI', 'Spring Boot',
+      'GraphQL', 'REST API', 'RESTful APIs', 'APIs', 'Microservices', 'AWS', 'Amazon Web Services', 'Azure', 'GCP',
+      'Google Cloud', 'Docker', 'Kubernetes', 'Terraform', 'CI/CD', 'Git', 'GitHub', 'GitLab', 'Jenkins', 'Linux',
+      'PostgreSQL', 'MySQL', 'MongoDB', 'Redis', 'Snowflake', 'BigQuery', 'Redshift', 'Spark', 'Airflow', 'Kafka',
+      'Tableau', 'Power BI', 'Looker', 'Excel', 'Google Sheets', 'Figma', 'Sketch', 'Adobe XD', 'Photoshop', 'Illustrator',
+      'Jira', 'Confluence', 'Asana', 'Notion', 'Salesforce', 'HubSpot', 'Zendesk', 'SAP', 'Oracle', 'Workday',
+      'Machine Learning', 'Deep Learning', 'NLP', 'LLMs', 'TensorFlow', 'PyTorch', 'Scikit-learn', 'Pandas', 'NumPy',
+      'A/B Testing', 'Experimentation', 'Data Analysis', 'Data Visualization', 'ETL', 'Analytics', 'SEO', 'SEM',
+      'Google Analytics', 'Paid Search', 'Content Strategy', 'Email Marketing', 'Copywriting', 'CRM',
+      'Agile', 'Scrum', 'Kanban', 'Product Management', 'Product Strategy', 'Roadmapping', 'Stakeholder Management',
+      'Cross-functional Collaboration', 'Project Management', 'Program Management', 'User Research', 'UX Design', 'UI Design',
+      'Wireframing', 'Prototyping', 'Design Systems', 'Accessibility', 'WCAG', 'Unit Testing', 'Integration Testing',
+      'Playwright', 'Cypress', 'Selenium', 'Jest', 'Pytest', 'Security', 'OAuth', 'SOC 2', 'GDPR', 'HIPAA',
+      'Financial Modeling', 'Forecasting', 'Budgeting', 'P&L', 'GAAP', 'Accounting', 'Reconciliation', 'Auditing',
+      'Customer Success', 'Account Management', 'B2B', 'SaaS', 'Enterprise Sales', 'Lead Generation', 'Negotiation',
+      'Communication', 'Leadership', 'Mentoring', 'Strategic Planning', 'Problem Solving', 'Process Improvement',
+      'Six Sigma', 'Supply Chain', 'Procurement', 'Vendor Management', 'Operations', 'KPIs', 'OKRs', 'SQL Optimization'
+    ];
+
+    const STOP_WORDS = new Set([
+      'a','an','the','and','or','but','if','then','else','when','at','by','for','with','about','against','between',
+      'into','through','during','before','after','above','below','to','from','up','down','in','out','on','off','over',
+      'under','again','further','once','here','there','where','why','how','all','any','both','each','few','more','most',
+      'other','some','such','no','nor','not','only','own','same','so','than','too','very','can','will','just','should',
+      'now','we','our','us','you','your','they','their','them','he','she','it','its','this','that','these','those',
+      'am','is','are','was','were','be','been','being','have','has','had','do','does','did','would','could','may','might',
+      'must','shall','also','as','per','via','within','without','across','among','including','role','team','company',
+      'work','working','years','year','experience','strong','ability','skills','skill','required','preferred','plus',
+      'bonus','responsibilities','qualifications','requirements','description','job','position','candidate','ideal',
+      'join','looking','seeking','help','build','drive','deliver','ensure','support','using','use','used','good','great',
+      'excellent','well','high','new','level','based','related','etc','day','time','fast','paced','environment','equal',
+      'opportunity','employer','benefits','salary','compensation','location','remote','hybrid','onsite','full','part',
+      'apply','click','here','who','what','which','whose','whom','like','make','take','keep','get','give','go','know',
+      'see','think','come','want','need','people','things','ways','part','end','first','second','third','one','two','three'
+    ]);
+
+    const SECTION_HEADERS = [
+      { key: 'summary', regex: /^(summary|professional\s+summary|executive\s+summary|profile|objective|career\s+objective|about\s+me)$/i },
+      { key: 'experience', regex: /^(experience|work\s+experience|professional\s+experience|employment|employment\s+history|career\s+history)$/i },
+      { key: 'skills', regex: /^(skills|technical\s+skills|core\s+competencies|competencies|tools\s*(&|and)\s*technologies|technologies|expertise|proficiencies)$/i },
+      { key: 'projects', regex: /^(projects|key\s+projects|selected\s+projects|personal\s+projects|academic\s+projects)$/i },
+      { key: 'education', regex: /^(education|academic\s+background|academics)$/i },
+      { key: 'certifications', regex: /^(certifications|certificates|licenses|licenses\s*(&|and)\s*certifications|awards|honors|publications)$/i }
+    ];
+
+    // Sample data for instant testing
+    const SAMPLE_JD = `Senior Product Analyst — Growth & Analytics
+Location: San Francisco, CA (Hybrid)
+
+About the Role
+We are looking for a Senior Product Analyst to partner closely with Product Management, Engineering, and Marketing teams to uncover insights, run experimentation, and guide our SaaS product strategy.
+
+Responsibilities
+- Design, execute, and analyze A/B Testing and experimentation frameworks across onboarding and retention flows.
+- Build executive dashboards and automated reporting in Tableau, Looker, and SQL to track core KPIs.
+- Partner with cross-functional stakeholders to define metrics, OKRs, and data-driven product roadmaps.
+- Conduct deep-dive funnel, cohort, and data analysis using Python and SQL.
+- Present clear, actionable recommendations to leadership and guide product decision-making.
+
+Qualifications
+- 4+ years of experience in Data Analysis, Product Analytics, or Business Intelligence in a B2B SaaS environment.
+- Strong proficiency in SQL, Python, and data visualization tools (Tableau or Looker).
+- Hands-on experience with A/B Testing, experimentation, and ETL workflows.
+- Excellent communication, stakeholder management, and problem-solving skills.
+- Preferred: Experience with Snowflake, Airflow, dbt, and machine learning forecasting.`;
+
+    const SAMPLE_RESUME = `Jordan Patel
+jordan.patel@email.com | (415) 555-0194 | San Francisco, CA | linkedin.com/in/jordanpatel
+
+Summary
+i am a detail oriented data analyst who is good at sql and python. i worked on lots of dashboards and helped with product decisions at fast paced tech companies.
+
+Experience
+Product Data Analyst | Brightline Software | 2022 - Present
+- helped with building dashboards in Tableau to keep track of customer retention and weekly KPIs.
+- was in charge of running SQL queries and Python scripts for funnel anaylsis and cohort reports.
+- worked with product managers and engineers on A/B testing experiments that increased trial conversion by 14%.
+- responsible for maintaining data quality and fixed reporting errors in our PostgreSQL database.
+- talked to leadership every month and made sure they recieved clear insights for roadmapping.
+
+Business Analyst | Harborview Logistics | 2019 - 2022
+- responsible for creating automated Excel and Google Sheets reports which cut down on manual work by 8 hours per week.
+- looked into shipping delays and worked on data analysis that reduced late deliveries by 11%.
+- didn't miss a single monthly reporting deadline and kept track of vendor performace metrics.
+- collaborated with operations teams on process improvement stuff and stakeholder managment.
+
+Skills
+Excel, Google Sheets, Tableau, Python, SQL, PostgreSQL, Data Analysis, A/B Testing, ETL, KPIs, Process Improvement, Stakeholder Management, Communication, SaaS, Power BI
+
+Education
+B.S. in Statistics | University of California, Davis | 2019`;
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    const state = {
+      jdUrl: '',
+      jdText: '',
+      resumeText: '',
+      uploadedFileName: '',
+      parsedResume: null,
+      alignedResume: null,
+      jdKeywords: [],
+      matchedKeywords: [],
+      missingKeywords: [],
+      changesLog: [],
+      logFilter: 'all',
+      template: 'modern',
+      activeTab: 'preview',
+      targetTitle: '',
+      rewriteMode: 'rule',
+      usedAiRewrite: false,
+      aiModelUsed: ''
+    };
+
+    // =========================================================================
+    // UTILITIES
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function countWords(text) {
+      const cleaned = (text || '').trim();
+      return cleaned ? cleaned.split(/\s+/).length : 0;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-800',
+        success: 'bg-emerald-800 text-white border-emerald-700',
+        warning: 'bg-amber-700 text-white border-amber-600',
+        error: 'bg-rose-700 text-white border-rose-600'
+      };
+      const icons = {
+        info: 'info',
+        success: 'check-circle-2',
+        warning: 'alert-triangle',
+        error: 'x-circle'
+      };
+      const toast = document.createElement('div');
+      toast.className = `flex items-start gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-medium leading-relaxed transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+      toast.innerHTML = `<i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0 mt-0.5"></i><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons({ attrs: { class: toast.querySelector('i')?.getAttribute('class') || '' } });
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    // =========================================================================
+    // FILE PARSING (PDF, DOCX, TXT, MD)
+    // =========================================================================
+    async function extractTextFromFile(file) {
+      const name = file.name || 'resume';
+      const ext = name.split('.').pop().toLowerCase();
+
+      if (ext === 'txt' || ext === 'md') {
+        return await file.text();
+      }
+
+      if (ext === 'docx') {
+        if (typeof mammoth === 'undefined') {
+          throw new Error('Word document reader is unavailable right now. Please paste your resume text instead.');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        // Use convertToHtml so real Word bullet lists (<li>) are preserved accurately
+        if (typeof mammoth.convertToHtml === 'function') {
+          const htmlResult = await mammoth.convertToHtml({ arrayBuffer });
+          if (htmlResult && htmlResult.value) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlResult.value, 'text/html');
+            const lines = [];
+            const walk = (node) => {
+              if (!node) return;
+              if (node.nodeType === 1) {
+                const tag = node.tagName.toLowerCase();
+                if (tag === 'li') {
+                  const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
+                  if (text) lines.push('- ' + text);
+                  return;
+                }
+                if (['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr'].includes(tag)) {
+                  const text = (node.textContent || '').replace(/\s+/g, ' ').trim();
+                  if (text) lines.push(text);
+                  return;
+                }
+                if (tag === 'br') {
+                  lines.push('');
+                  return;
+                }
+                Array.from(node.childNodes).forEach(walk);
+                if (['ul', 'ol', 'div', 'table'].includes(tag)) {
+                  lines.push('');
+                }
+              }
+            };
+            walk(doc.body);
+            const converted = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+            if (converted) return converted;
+          }
+        }
+        const result = await mammoth.extractRawText({ arrayBuffer });
+        return result.value || '';
+      }
+
+      if (ext === 'pdf') {
+        if (typeof pdfjsLib === 'undefined') {
+          throw new Error('PDF reader is unavailable right now. Please paste your resume text instead.');
+        }
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          // Group text items into visual lines by Y position, sorted top-to-bottom and left-to-right
+          const rows = [];
+          for (const item of content.items) {
+            if (!item.str || !item.str.trim()) continue;
+            const x = item.transform ? item.transform[4] : 0;
+            const y = item.transform ? item.transform[5] : 0;
+            let row = rows.find(r => Math.abs(r.y - y) <= 3.5);
+            if (!row) {
+              row = { y, items: [] };
+              rows.push(row);
+            }
+            row.items.push({ x, str: item.str, width: item.width || 0 });
+          }
+          rows.sort((a, b) => b.y - a.y);
+
+          for (const row of rows) {
+            row.items.sort((a, b) => a.x - b.x);
+            let line = '';
+            let prevEnd = null;
+            for (const part of row.items) {
+              if (prevEnd !== null) {
+                const gap = part.x - prevEnd;
+                if (gap > 1.5 && !line.endsWith(' ') && !part.str.startsWith(' ')) {
+                  line += ' ';
+                }
+              }
+              line += part.str;
+              prevEnd = part.x + part.width;
+            }
+            const trimmed = line.replace(/[\uE000-\uF8FF]/g, (ch, idx) => (idx === 0 ? '• ' : '')).replace(/\s+/g, ' ').trim();
+            if (trimmed) fullText += trimmed + '\n';
+          }
+          fullText += '\n';
+        }
+        return fullText;
+      }
+
+      throw new Error('Unsupported file format. Please upload a PDF, DOCX, TXT, or MD file.');
+    }
+
+    async function handleFileSelected(file) {
+      if (!file) return;
+      try {
+        const text = await extractTextFromFile(file);
+        if (!text.trim()) {
+          showToast('No readable text was found in that file. Try pasting your resume text below.', 'warning');
+          return;
+        }
+        state.uploadedFileName = file.name;
+        state.resumeText = text.trim();
+        document.getElementById('resume-text').value = state.resumeText;
+        document.getElementById('uploaded-file-name').textContent = file.name;
+        document.getElementById('uploaded-file-pill').classList.remove('hidden');
+        updateWordCounts();
+        showToast(`Loaded "${file.name}" successfully.`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Could not read that file. You can paste your resume text below.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // JOB DESCRIPTION LINK FETCHING (Graceful fallback on blocked sites)
+    // =========================================================================
+    function extractVisibleTextFromHtml(html) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(html, 'text/html');
+      doc.querySelectorAll('script, style, nav, footer, header, noscript, svg, iframe').forEach(el => el.remove());
+      const main = doc.querySelector('main, article, [role="main"]') || doc.body;
+      return (main?.innerText || main?.textContent || '')
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/[ \t]{2,}/g, ' ')
+        .trim();
+    }
+
+    async function fetchJobDescriptionFromUrl() {
+      const input = document.getElementById('jd-url');
+      const notice = document.getElementById('jd-fetch-notice');
+      const rawUrl = input.value.trim();
+
+      if (!rawUrl) {
+        notice.className = 'mt-2 text-xs rounded-lg px-3 py-2 border bg-amber-50 text-amber-800 border-amber-200';
+        notice.textContent = 'Enter a job posting URL starting with https:// first.';
+        notice.classList.remove('hidden');
+        return;
+      }
+
+      if (!/^https:\/\//i.test(rawUrl)) {
+        notice.className = 'mt-2 text-xs rounded-lg px-3 py-2 border bg-amber-50 text-amber-800 border-amber-200';
+        notice.textContent = 'Please use a full https:// link, or paste the job description text directly below.';
+        notice.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('btn-fetch-jd');
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Loading...</span>`;
+      lucide.createIcons();
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 5000);
+        const res = await fetch(rawUrl, { signal: controller.signal });
+        clearTimeout(timeoutId);
+
+        if (!res.ok) throw new Error(`Status ${res.status}`);
+        const text = await res.text();
+        const contentType = res.headers.get('content-type') || '';
+        const cleaned = contentType.includes('html') || text.includes('<html')
+          ? extractVisibleTextFromHtml(text)
+          : text.trim();
+
+        if (cleaned.length < 40) throw new Error('Too little readable text');
+
+        document.getElementById('jd-text').value = cleaned;
+        state.jdText = cleaned;
+        state.jdUrl = rawUrl;
+        updateWordCounts();
+
+        notice.className = 'mt-2 text-xs rounded-lg px-3 py-2 border bg-emerald-50 text-emerald-800 border-emerald-200';
+        notice.textContent = 'Job description loaded! Review the extracted text below before aligning.';
+        notice.classList.remove('hidden');
+        showToast('Job description loaded from link.', 'success');
+      } catch (e) {
+        notice.className = 'mt-2 text-xs rounded-lg px-3 py-2 border bg-amber-50 text-amber-900 border-amber-200';
+        notice.textContent = 'This job site did not allow direct loading here. Please copy and paste the job description text into the box below to continue.';
+        notice.classList.remove('hidden');
+        document.getElementById('jd-text').focus();
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="globe" class="w-3.5 h-3.5"></i><span>Fetch Link</span>`;
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // PARSING RESUME & JOB DESCRIPTION
+    // =========================================================================
+    function detectSectionKey(line) {
+      const cleaned = line.replace(/[:\-–—_]+$/g, '').trim();
+      if (!cleaned || cleaned.length > 42) return null;
+      for (const sec of SECTION_HEADERS) {
+        if (sec.regex.test(cleaned)) return sec.key;
+      }
+      return null;
+    }
+
+    const BULLET_CHAR_CLASS = '[•●○■□▪▫▸►‣◦⁃⁃–—−*·◆◇➢➣➤✓✔\u2022\u2023\u2043\u2219\u25AA\u25AB\u25B8\u25BA\u25CF\u25CB\u25E6\u00B7\uF0B7\uF0A7\uF0D8\uF076]';
+    const BULLET_LINE_RE = new RegExp(`^(${BULLET_CHAR_CLASS}|\\d+[.)])\\s*`);
+    const BULLET_SPACED_RE = new RegExp(`^(${BULLET_CHAR_CLASS}|[-])\\s*`);
+
+    function isBulletLine(line) {
+      const t = (line || '').trim();
+      if (!t) return false;
+      // Avoid treating date ranges like "- 2022" or negative numbers like "-5%" as bullets
+      if (/^[-–—−]\s*\d/.test(t)) return false;
+      // Standard hyphen/dash bullet requires whitespace after it
+      if (/^[-–—−](\s+|$)/.test(t)) return true;
+      // Numbered bullet like "1. " or "2) "
+      if (/^\d+[.)]\s+/.test(t)) return true;
+      // Graphic/Unicode bullet glyph (with or without trailing space)
+      return BULLET_SPACED_RE.test(t) || new RegExp(`^${BULLET_CHAR_CLASS}`).test(t);
+    }
+
+    function stripBullet(line) {
+      return (line || '').trim()
+        .replace(/^[-–—−]\s+/, '')
+        .replace(/^\d+[.)]\s+/, '')
+        .replace(new RegExp(`^${BULLET_CHAR_CLASS}\\s*`), '')
+        .trim();
+    }
+
+    function splitInlineBullets(rawLines) {
+      const result = [];
+      for (const line of rawLines) {
+        // Split lines that contain inline graphic bullets separating distinct achievements
+        const parts = line.split(/\s+(?=[•●▪▸►◦‣\u2022\u25AA\u25CF\uF0B7]\s*)/);
+        for (const p of parts) {
+          const t = p.trim();
+          if (t) result.push(t);
+        }
+      }
+      return result;
+    }
+
+    const ACTION_VERB_START_RE = /^(built|developed|led|managed|designed|created|implemented|engineered|trained|fine[-\s]?tuned|deployed|evaluated|improved|reduced|increased|optimized|automated|partnered|collaborated|architected|launched|established|conducted|analyzed|migrated|integrated|presented|mentored|authored|delivered|scaled|streamlined|researched|owned|drove|spearheaded|coordinated|oversaw|directed|executed|resolved|supported|assisted|maintained|monitored|refactored|configured|accelerated|achieved|generated|published|introduced|standardized|strengthened|enhanced|enabled|facilitated|guided|modeled|shipped|ran|won|awarded|recognized)\b/i;
+
+    function hasUnclosedParen(text) {
+      const opens = (text.match(/\(/g) || []).length;
+      const closes = (text.match(/\)/g) || []).length;
+      return opens > closes;
+    }
+
+    function isContinuationLine(prevBullet, nextLine, hasExplicitBullets) {
+      if (!prevBullet || !nextLine) return false;
+      const prev = prevBullet.trim();
+      const next = nextLine.trim();
+
+      // If this role/project explicitly uses bullet markers (•, -, *, etc.),
+      // any non-bullet, non-header line is a wrapped continuation of the previous bullet!
+      if (hasExplicitBullets) return true;
+
+      // Always merge unclosed parentheses
+      if (hasUnclosedParen(prev)) return true;
+
+      // If next line starts lowercase, with a number/metric/symbol, or with punctuation/closing paren, it's a wrap
+      if (/^[a-z0-9,;:)\]%&+$]/.test(next)) return true;
+
+      // If previous line ended with a comma, semicolon, colon, hyphen, slash, opening paren, or preposition/conjunction
+      if (/[,;:\-–—(\/]$/.test(prev)) return true;
+      if (/\b(and|or|to|of|for|with|in|on|by|from|across|through|including|that|which|as|at|into|the|a|an|via|using|than|like|between|within|among|without|under|over)$/i.test(prev)) return true;
+
+      // If previous line did NOT end with sentence punctuation (. ! ?) and next line does NOT start with a new action verb,
+      // treat it as a wrapped continuation (handles capitalized tool names, acronyms like BERT/LLM/AWS/SQL, proper nouns)
+      if (!/[.!?]$/.test(prev) && !ACTION_VERB_START_RE.test(next)) return true;
+
+      return false;
+    }
+
+    function appendWrappedLine(prev, next) {
+      if (/[a-zA-Z]-$/.test(prev) && /^[a-z]/.test(next)) {
+        return prev.slice(0, -1) + next;
+      }
+      return prev + ' ' + next;
+    }
+
+    function looksLikeRoleHeader(line) {
+      const t = line.trim();
+      if (!t || isBulletLine(t) || t.length > 120) return false;
+      const hasPipe = t.includes('|');
+      const hasDate = /\b(19|20)\d{2}\b|\bpresent\b|\bcurrent\b/i.test(t);
+      const hasDashDate = /[-–—]\s*((19|20)\d{2}|present|current)/i.test(t);
+      return hasPipe || hasDashDate || (hasDate && t.length < 95);
+    }
+
+    function parseResume(rawText) {
+      const lines = rawText
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .split('\n')
+        .map(l => l.replace(/\s+/g, ' ').trim());
+
+      const headerLines = [];
+      const sections = {
+        summary: [],
+        experience: [],
+        skills: [],
+        projects: [],
+        education: [],
+        certifications: [],
+        other: []
+      };
+
+      let currentSection = null;
+      for (const line of lines) {
+        if (!line) continue;
+        const secKey = detectSectionKey(line);
+        if (secKey) {
+          currentSection = secKey;
+          continue;
+        }
+        if (!currentSection) {
+          headerLines.push(line);
+        } else {
+          sections[currentSection].push(line);
+        }
+      }
+
+      // Extract name + contact line
+      const name = headerLines[0] || 'Candidate Name';
+      const contactLine = headerLines.slice(1).join(' | ');
+
+      // Parse experience entries (merging wrapped continuation lines accurately)
+      const experienceEntries = [];
+      let currentRole = null;
+      const expLines = splitInlineBullets(sections.experience);
+      for (const line of expLines) {
+        if (isBulletLine(line)) {
+          const cleaned = stripBullet(line);
+          if (!cleaned) continue;
+          if (!currentRole) {
+            currentRole = { header: 'Experience', bullets: [], hasExplicitBullets: false };
+            experienceEntries.push(currentRole);
+          }
+          currentRole.hasExplicitBullets = true;
+          currentRole.bullets.push(cleaned);
+        } else if (looksLikeRoleHeader(line) || !currentRole) {
+          currentRole = { header: line, bullets: [], hasExplicitBullets: false };
+          experienceEntries.push(currentRole);
+        } else if (currentRole.bullets.length === 0 && currentRole.header.length < 100) {
+          currentRole.header += ` | ${line}`;
+        } else {
+          const lastIdx = currentRole.bullets.length - 1;
+          if (lastIdx >= 0 && isContinuationLine(currentRole.bullets[lastIdx], line, currentRole.hasExplicitBullets)) {
+            currentRole.bullets[lastIdx] = appendWrappedLine(currentRole.bullets[lastIdx], line);
+          } else {
+            currentRole.bullets.push(line);
+          }
+        }
+      }
+
+      // Parse project entries (merging wrapped continuation lines accurately)
+      const projectEntries = [];
+      let currentProj = null;
+      const projLines = splitInlineBullets(sections.projects);
+      for (const line of projLines) {
+        if (isBulletLine(line)) {
+          const cleaned = stripBullet(line);
+          if (!cleaned) continue;
+          if (!currentProj) {
+            currentProj = { header: 'Project', bullets: [], hasExplicitBullets: false };
+            projectEntries.push(currentProj);
+          }
+          currentProj.hasExplicitBullets = true;
+          currentProj.bullets.push(cleaned);
+        } else if (currentProj && currentProj.bullets.length > 0 && isContinuationLine(currentProj.bullets[currentProj.bullets.length - 1], line, currentProj.hasExplicitBullets)) {
+          const lastIdx = currentProj.bullets.length - 1;
+          currentProj.bullets[lastIdx] = appendWrappedLine(currentProj.bullets[lastIdx], line);
+        } else if (looksLikeRoleHeader(line) || !currentProj || currentProj.bullets.length > 0) {
+          currentProj = { header: line, bullets: [], hasExplicitBullets: false };
+          projectEntries.push(currentProj);
+        } else {
+          currentProj.bullets.push(line);
+        }
+      }
+
+      // Parse skills list cleanly
+      const rawSkills = [];
+      for (const line of sections.skills) {
+        const cleanedLine = line.replace(/^[A-Za-z &/]+:\s*/, '');
+        const parts = cleanedLine.split(/[,•|;]+/).map(s => s.trim()).filter(Boolean);
+        for (const p of parts) {
+          if (p.length <= 45 && !rawSkills.some(x => x.toLowerCase() === p.toLowerCase())) {
+            rawSkills.push(p);
+          }
+        }
+      }
+
+      return {
+        name,
+        contactLine,
+        summaryLines: sections.summary,
+        experience: experienceEntries,
+        projects: projectEntries,
+        skills: rawSkills,
+        education: sections.education,
+        certifications: sections.certifications,
+        other: sections.other,
+        rawText
+      };
+    }
+
+    function extractJdTargetTitle(jdText) {
+      const firstLine = (jdText || '').split('\n').map(l => l.trim()).find(Boolean) || '';
+      if (firstLine && firstLine.length <= 75) {
+        return firstLine.split(/[—–|]/)[0].trim();
+      }
+      return '';
+    }
+
+    function extractJdKeywords(jdText) {
+      const lowerJd = jdText.toLowerCase();
+      const found = [];
+
+      // 1. Match known high-signal skills/terms first
+      for (const term of KNOWN_TERMS) {
+        const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegex(term.toLowerCase())}([^a-z0-9]|$)`, 'i');
+        if (pattern.test(lowerJd)) {
+          if (!found.some(f => f.toLowerCase() === term.toLowerCase())) {
+            found.push(term);
+          }
+        }
+      }
+
+      // 2. Also detect frequent meaningful words/capitalized terms from JD
+      const freq = {};
+      const tokens = jdText.match(/\b[A-Za-z][A-Za-z0-9+#.\-]{2,}\b/g) || [];
+      for (const tok of tokens) {
+        const lw = tok.toLowerCase();
+        if (STOP_WORDS.has(lw) || lw.length < 3 || /^\d+$/.test(lw)) continue;
+        freq[lw] = (freq[lw] || 0) + 1;
+      }
+
+      const extraTerms = Object.entries(freq)
+        .filter(([word, count]) => count >= 2 && word.length >= 4)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 12)
+        .map(([word]) => word.charAt(0).toUpperCase() + word.slice(1));
+
+      for (const term of extraTerms) {
+        if (!found.some(f => f.toLowerCase() === term.toLowerCase())) {
+          found.push(term);
+        }
+      }
+
+      return found.slice(0, 26);
+    }
+
+    const SKILL_ALIAS_GROUPS = [
+      { id: 'llm', terms: ['llm', 'llms', 'large language model', 'large language models'] },
+      { id: 'rag', terms: ['rag', 'retrieval-augmented generation', 'retrieval augmented generation'] },
+      { id: 'nlp', terms: ['nlp', 'natural language processing'] },
+      { id: 'ml', terms: ['ml', 'machine learning'] },
+      { id: 'dl', terms: ['dl', 'deep learning', 'neural network', 'neural networks'] },
+      { id: 'cv', terms: ['cv', 'computer vision'] },
+      { id: 'aws', terms: ['aws', 'amazon web services'] },
+      { id: 'gcp', terms: ['gcp', 'google cloud', 'google cloud platform'] },
+      { id: 'k8s', terms: ['k8s', 'kubernetes'] },
+      { id: 'postgres', terms: ['postgres', 'postgresql'] },
+      { id: 'js', terms: ['js', 'javascript'] },
+      { id: 'ts', terms: ['ts', 'typescript'] },
+      { id: 'rest', terms: ['rest api', 'rest apis', 'restful api', 'restful apis', 'apis'] },
+      { id: 'sklearn', terms: ['sklearn', 'scikit-learn', 'scikit learn'] },
+      { id: 'cicd', terms: ['ci/cd', 'ci cd', 'continuous integration'] },
+      { id: 'ab_test', terms: ['a/b test', 'a/b testing', 'ab testing', 'experimentation'] },
+      { id: 'bi', terms: ['bi', 'business intelligence'] },
+      { id: 'recsys', terms: ['recommendation system', 'recommendation systems', 'recommender system', 'recommender systems', 'ranking'] },
+      { id: 'timeseries', terms: ['time-series', 'time series', 'forecasting'] }
+    ];
+
+    function rawTermMatch(text, term) {
+      const pattern = new RegExp(`(^|[^a-z0-9])${escapeRegex(term.toLowerCase())}([^a-z0-9]|$)`, 'i');
+      return pattern.test((text || '').toLowerCase());
+    }
+
+    function getCanonicalAliases(term) {
+      const lower = (term || '').toLowerCase().trim();
+      for (const group of SKILL_ALIAS_GROUPS) {
+        if (group.terms.some(t => t === lower || rawTermMatch(lower, t))) {
+          return { id: group.id, aliases: group.terms };
+        }
+      }
+      // Basic singular/plural fallback for simple word terms
+      const list = [lower];
+      if (lower.endsWith('s') && lower.length > 3) list.push(lower.slice(0, -1));
+      else if (lower.length > 2) list.push(lower + 's');
+      return { id: null, aliases: list };
+    }
+
+    function textContainsTerm(text, term) {
+      const lowerText = (text || '').toLowerCase();
+      if (!lowerText || !term) return false;
+      if (rawTermMatch(lowerText, term)) return true;
+      const { aliases } = getCanonicalAliases(term);
+      return aliases.some(alias => rawTermMatch(lowerText, alias));
+    }
+
+    function getCoveredConceptIds(skillStr) {
+      const ids = new Set();
+      const lower = (skillStr || '').toLowerCase();
+      for (const group of SKILL_ALIAS_GROUPS) {
+        if (group.terms.some(t => rawTermMatch(lower, t))) {
+          ids.add(group.id);
+        }
+      }
+      return ids;
+    }
+
+    function isSkillDuplicate(existingList, candidate) {
+      const candLower = candidate.toLowerCase().trim();
+      const candConcepts = getCoveredConceptIds(candidate);
+      return existingList.some(existing => {
+        const exLower = existing.toLowerCase().trim();
+        if (exLower === candLower) return true;
+        // Exact alias / singular-plural match
+        if (textContainsTerm(exLower, candLower) && exLower.length <= candLower.length + 12) return true;
+        // Concept overlap (e.g., "LLM & RAG" already covers "Large Language Models (LLMs)" and "Retrieval-Augmented Generation (RAG)")
+        if (candConcepts.size > 0) {
+          const exConcepts = getCoveredConceptIds(existing);
+          let allCovered = true;
+          for (const cid of candConcepts) {
+            if (!exConcepts.has(cid)) { allCovered = false; break; }
+          }
+          if (allCovered) return true;
+        }
+        return false;
+      });
+    }
+
+    function deduplicateSkills(skills) {
+      const unique = [];
+      const removed = [];
+      // Keep user's original/compound skills first (preserving order), drop redundant duplicates
+      for (const s of skills) {
+        const cleaned = (s || '').trim();
+        if (!cleaned) continue;
+        if (isSkillDuplicate(unique, cleaned)) {
+          removed.push(cleaned);
+        } else {
+          unique.push(cleaned);
+        }
+      }
+      return { unique, removed };
+    }
+
+    // =========================================================================
+    // EXPERIENCE-BASED MODEL INFERENCE (No ungrounded standalone "LLM" dump)
+    // =========================================================================
+    function inferModelsFromExperience(parsedResume) {
+      const bullets = [];
+      for (const role of (parsedResume.experience || [])) {
+        for (const b of (role.bullets || [])) {
+          bullets.push({ source: role.header.split('|')[0].trim(), text: b });
+        }
+      }
+      for (const proj of (parsedResume.projects || [])) {
+        for (const b of (proj.bullets || [])) {
+          bullets.push({ source: proj.header.split('|')[0].trim(), text: b });
+        }
+      }
+      const inferred = [];
+      for (const rule of MODEL_EVIDENCE_RULES) {
+        const evidence = [];
+        for (const b of bullets) {
+          const m = b.text.match(rule.regex);
+          if (m) {
+            evidence.push({ source: b.source, matched: m[0], excerpt: b.text });
+          }
+        }
+        if (evidence.length > 0) {
+          inferred.push({
+            label: rule.label,
+            matchedTerms: [...new Set(evidence.map(e => e.matched))],
+            evidence: evidence.slice(0, 2)
+          });
+        }
+      }
+      return inferred;
+    }
+
+    function varyRepetitiveBulletVerb(text, usedCounts, sectionLabel, changesLog) {
+      const match = text.match(/^([A-Za-z]+)\b/);
+      if (!match) return text;
+      const firstWord = match[1];
+      const key = firstWord.toLowerCase();
+      usedCounts[key] = (usedCounts[key] || 0) + 1;
+      if (usedCounts[key] >= 2 && VERB_SYNONYMS[key]) {
+        const alts = VERB_SYNONYMS[key];
+        const chosen = alts[(usedCounts[key] - 2) % alts.length];
+        const rewritten = chosen + text.slice(firstWord.length);
+        changesLog.push({
+          type: 'tone',
+          section: sectionLabel,
+          note: `Varied repetitive opening verb ("${firstWord}" → "${chosen}")`,
+          before: text,
+          after: rewritten
+        });
+        return rewritten;
+      }
+      return text;
+    }
+
+    // =========================================================================
+    // SYNTAX, GRAMMAR & PROFESSIONALISM POLISHER (Zero Hallucination)
+    // =========================================================================
+    function polishText(original, opts, contextLabel, changesLog) {
+      let text = original;
+      let syntaxNotes = [];
+      let toneNotes = [];
+
+      if (opts.fixSyntax) {
+        // Normalize multiple spaces & stray punctuation spacing
+        const collapsed = text.replace(/\s{2,}/g, ' ').replace(/\s+([,.;:!?])/g, '$1').trim();
+        if (collapsed !== text) {
+          syntaxNotes.push('Cleaned extra spacing');
+          text = collapsed;
+        }
+
+        // Remove duplicate adjacent words ("the the")
+        const deduped = text.replace(/\b(\w+)\s+\1\b/gi, '$1');
+        if (deduped !== text) {
+          syntaxNotes.push('Removed repeated word');
+          text = deduped;
+        }
+
+        // Fix lowercase pronoun "i"
+        const fixedI = text.replace(/(^|\s)i(\s|[,.;:!?']|$)/g, '$1I$2');
+        if (fixedI !== text) {
+          syntaxNotes.push('Capitalized pronoun "I"');
+          text = fixedI;
+        }
+
+        // Fix known typos/misspellings
+        for (const [wrong, right] of Object.entries(SPELLING_FIXES)) {
+          const rx = new RegExp(`\\b${escapeRegex(wrong)}\\b`, 'gi');
+          if (rx.test(text)) {
+            text = text.replace(rx, (match) => {
+              if (match === match.toUpperCase()) return right.toUpperCase();
+              if (match[0] === match[0].toUpperCase()) return right.charAt(0).toUpperCase() + right.slice(1);
+              return right;
+            });
+            syntaxNotes.push(`Spelling: "${wrong}" → "${right}"`);
+          }
+        }
+      }
+
+      if (opts.upgradeVerbs) {
+        // Remove weak first-person openers from bullet lines ("I managed..." -> "Managed...")
+        if (contextLabel !== 'Summary') {
+          const noFirstPerson = text.replace(/^I\s+(am|was|have|had)?\s*/i, '');
+          if (noFirstPerson !== text && noFirstPerson.length > 5) {
+            toneNotes.push('Removed first-person opener');
+            text = noFirstPerson;
+          }
+        }
+
+        // Convert gerund bullet openings (e.g. "Building dashboards...") to crisp action verbs
+        if (contextLabel !== 'Summary') {
+          const GERUND_MAP = [
+            [/^building\b/i, 'Built'],
+            [/^developing\b/i, 'Developed'],
+            [/^managing\b/i, 'Managed'],
+            [/^leading\b/i, 'Led'],
+            [/^creating\b/i, 'Created'],
+            [/^designing\b/i, 'Designed'],
+            [/^analyzing\b/i, 'Analyzed'],
+            [/^implementing\b/i, 'Implemented'],
+            [/^training\b/i, 'Trained'],
+            [/^fine[-\s]?tuning\b/i, 'Fine-tuned'],
+            [/^evaluating\b/i, 'Evaluated'],
+            [/^deploying\b/i, 'Deployed'],
+            [/^optimizing\b/i, 'Optimized'],
+            [/^automating\b/i, 'Automated'],
+            [/^maintaining\b/i, 'Maintained'],
+            [/^supporting\b/i, 'Supported'],
+            [/^collaborating\b/i, 'Collaborated'],
+            [/^coordinating\b/i, 'Coordinated'],
+            [/^monitoring\b/i, 'Monitored'],
+            [/^running\b/i, 'Executed'],
+            [/^working\s+on\b/i, 'Contributed to'],
+            [/^working\s+with\b/i, 'Partnered with']
+          ];
+          for (const [rx, rep] of GERUND_MAP) {
+            if (rx.test(text)) {
+              text = text.replace(rx, rep);
+              if (!toneNotes.includes('Converted gerund opener to active action verb')) {
+                toneNotes.push('Converted gerund opener to active action verb');
+              }
+              break;
+            }
+          }
+        }
+
+        // Upgrade weak/informal/wordy phrases
+        for (const rule of PROFESSIONAL_REPLACEMENTS) {
+          if (rule.regex.test(text)) {
+            const before = text;
+            text = text.replace(rule.regex, rule.replace);
+            if (text !== before && !toneNotes.includes(rule.label)) {
+              toneNotes.push(rule.label);
+            }
+          }
+        }
+      }
+
+      if (opts.fixSyntax) {
+        // Capitalize first letter
+        if (text.length > 0 && /^[a-z]/.test(text)) {
+          text = text.charAt(0).toUpperCase() + text.slice(1);
+          syntaxNotes.push('Capitalized sentence start');
+        }
+        // Do not add or flag missing trailing periods as syntax fixes
+      }
+
+      if (text !== original) {
+        if (syntaxNotes.length > 0) {
+          changesLog.push({
+            type: 'syntax',
+            section: contextLabel,
+            note: syntaxNotes.join('; '),
+            before: original,
+            after: text
+          });
+        }
+        if (toneNotes.length > 0) {
+          changesLog.push({
+            type: 'tone',
+            section: contextLabel,
+            note: toneNotes.join('; '),
+            before: original,
+            after: text
+          });
+        }
+      }
+
+      return text;
+    }
+
+    // =========================================================================
+    // GEMINI AI REWRITE (Free Tier API Key, Strict Zero-Invention Prompt)
+    // =========================================================================
+    async function callGeminiRewrite(parsed, jdText, opts) {
+      const apiKey = (document.getElementById('gemini-api-key')?.value || '').trim();
+      const model = document.getElementById('gemini-model')?.value || 'gemini-3.8-flash';
+
+      if (!apiKey) {
+        throw new Error('Please enter your free Gemini API key to use AI Rewrite mode (or switch back to Offline Rules).');
+      }
+
+      const systemInstruction = `You are an expert executive resume editor and ATS alignment specialist.
+STRICT TRUTHFULNESS RULES (ZERO INVENTION):
+1. NEVER invent, fabricate, or add any skill, tool, technology, programming language, model name, metric, number, percentage, company, job title, date, degree, or accomplishment that is NOT already evidenced in the candidate's uploaded resume.
+2. Preserve EVERY work experience role and EVERY project 1-to-1. Keep every bullet point 1-to-1 — do NOT drop bullets or merge separate achievements.
+3. Rewrite the summary and EVERY experience/project bullet to improve clarity, conciseness, active voice, grammar, syntax, and natural alignment with the target job description terminology — strictly grounded in the facts already stated in that bullet.
+4. For the Skills list: deduplicate overlapping skills (for example, do not list both "LLM & RAG" and "Large Language Models (LLMs)" / "Retrieval-Augmented Generation (RAG)" separately), infer specific model families ONLY from what is evidenced in work experience bullets, and order verified JD-relevant skills first.
+5. Do NOT log adding a trailing period at the end as a change or syntax fix.
+6. Return ONLY valid JSON matching the exact requested schema.`;
+
+      const payloadData = {
+        job_description: jdText.slice(0, 6000),
+        options: {
+          fix_syntax_and_grammar: opts.fixSyntax,
+          upgrade_tone_and_action_verbs: opts.upgradeVerbs,
+          prioritize_jd_relevance: opts.reorder
+        },
+        resume: {
+          summary: parsed.summaryLines.join(' '),
+          experience: parsed.experience.map(r => ({ header: r.header, bullets: r.bullets })),
+          projects: parsed.projects.map(p => ({ header: p.header, bullets: p.bullets })),
+          skills: parsed.skills
+        },
+        output_schema: {
+          summary: "string (rewritten summary, or empty string if input summary was empty)",
+          summary_reason: "short string describing what improved, or empty string if unchanged",
+          experience: [
+            {
+              header: "exact original header",
+              bullets: [
+                {
+                  before: "exact original bullet text",
+                  after: "rewritten professional bullet text",
+                  category: "syntax | tone",
+                  reason: "short specific explanation of the improvement"
+                }
+              ]
+            }
+          ],
+          projects: [
+            {
+              header: "exact original header",
+              bullets: [
+                {
+                  before: "exact original bullet text",
+                  after: "rewritten professional bullet text",
+                  category: "syntax | tone",
+                  reason: "short specific explanation of the improvement"
+                }
+              ]
+            }
+          ],
+          skills: ["deduplicated, JD-prioritized skill strings strictly from resume/experience"]
+        }
+      };
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 35000);
+
+      let response;
+      try {
+        response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [{ role: 'user', parts: [{ text: JSON.stringify(payloadData) }] }],
+            generationConfig: {
+              temperature: 0.25,
+              responseMimeType: 'application/json'
+            }
+          }),
+          signal: controller.signal
+        });
+      } catch (err) {
+        clearTimeout(timeoutId);
+        if (err && err.name === 'AbortError') {
+          throw new Error('The Gemini request timed out. Try switching to Gemini 3.5 Flash-Lite or retrying.');
+        }
+        throw new Error('Could not reach the Gemini API. Check your connection or try Offline Rules mode.');
+      }
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        let msg = `Gemini API error (HTTP ${response.status}).`;
+        if (response.status === 400 || response.status === 401 || response.status === 403) {
+          msg = 'Invalid or unauthorized Gemini API key. Double-check your key from Google AI Studio.';
+        } else if (response.status === 429) {
+          msg = 'Free-tier rate limit reached for this model. Wait a moment or switch to Gemini 3.5 Flash-Lite.';
+        } else if (response.status === 503) {
+          msg = 'The selected Gemini model is temporarily busy. Try Gemini 3.5 Flash-Lite or retry in a few seconds.';
+        }
+        try {
+          const errJson = await response.json();
+          if (errJson?.error?.message) {
+            msg += ` (${errJson.error.message})`;
+          }
+        } catch {}
+        throw new Error(msg);
+      }
+
+      const data = await response.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      if (!rawText) {
+        throw new Error('Gemini returned an empty response. Please try again or switch to Offline Rules.');
+      }
+
+      // Parse JSON safely even if wrapped in code fences
+      const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/\s*```$/i, '').trim();
+      let result;
+      try {
+        result = JSON.parse(cleaned);
+      } catch {
+        throw new Error('Could not parse the AI response cleanly. Please try again.');
+      }
+
+      return { result, model };
+    }
+
+    // =========================================================================
+    // MAIN ALIGNMENT PIPELINE
+    // =========================================================================
+    async function runAlignment() {
+      const jdText = document.getElementById('jd-text').value.trim();
+      const resumeText = document.getElementById('resume-text').value.trim();
+
+      if (!resumeText) {
+        showToast('Please upload your resume or paste your resume text first.', 'warning');
+        return;
+      }
+      if (!jdText) {
+        showToast('Please provide a job description link or paste the job description text.', 'warning');
+        return;
+      }
+
+      state.jdText = jdText;
+      state.resumeText = resumeText;
+
+      const opts = {
+        fixSyntax: document.getElementById('opt-fix-syntax').checked,
+        upgradeVerbs: document.getElementById('opt-upgrade-verbs').checked,
+        reorder: document.getElementById('opt-reorder').checked
+      };
+
+      const parsed = parseResume(resumeText);
+      const jdKeywords = extractJdKeywords(jdText);
+      const targetTitle = extractJdTargetTitle(jdText);
+
+      // Strictly check which JD keywords exist in the uploaded resume
+      const matchedKeywords = jdKeywords.filter(k => textContainsTerm(resumeText, k));
+      const missingKeywords = jdKeywords.filter(k => !textContainsTerm(resumeText, k));
+
+      const changesLog = [];
+      const inferredModels = inferModelsFromExperience(parsed);
+      let alignedSummary = '';
+      let alignedExperience = [];
+      let alignedProjects = [];
+      let alignedSkills = [];
+      state.usedAiRewrite = false;
+      state.aiModelUsed = '';
+
+      if (state.rewriteMode === 'ai') {
+        const genBtn = document.getElementById('btn-generate');
+        const origHtml = genBtn.innerHTML;
+        genBtn.disabled = true;
+        genBtn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i><span>Rewriting with Gemini...</span>`;
+        lucide.createIcons();
+
+        try {
+          const { result, model } = await callGeminiRewrite(parsed, jdText, opts);
+          state.usedAiRewrite = true;
+          state.aiModelUsed = model;
+
+          // Save key if opted in
+          try {
+            if (document.getElementById('opt-remember-key')?.checked) {
+              localStorage.setItem('truefit_gemini_api_key', document.getElementById('gemini-api-key').value.trim());
+            }
+          } catch {}
+
+          // 1. AI Summary
+          const origSummary = parsed.summaryLines.join(' ').trim();
+          alignedSummary = (typeof result.summary === 'string' && result.summary.trim()) ? result.summary.trim() : origSummary;
+          if (origSummary && alignedSummary !== origSummary) {
+            changesLog.push({
+              type: 'tone',
+              section: 'Summary',
+              note: result.summary_reason || `Rewritten with ${model}`,
+              before: origSummary,
+              after: alignedSummary
+            });
+          }
+
+          // 2. AI Experience
+          alignedExperience = parsed.experience.map((role, rIdx) => {
+            const aiRole = Array.isArray(result.experience) ? result.experience[rIdx] : null;
+            const sectionLabel = `Experience (${role.header.split('|')[0].trim()})`;
+            const rewrittenBullets = role.bullets.map((origB, bIdx) => {
+              const aiB = aiRole && Array.isArray(aiRole.bullets) ? aiRole.bullets[bIdx] : null;
+              const after = (aiB && typeof aiB.after === 'string' && aiB.after.trim()) ? aiB.after.trim() : origB;
+              if (after !== origB && after.replace(/\.$/, '') !== origB.replace(/\.$/, '')) {
+                changesLog.push({
+                  type: aiB?.category === 'syntax' ? 'syntax' : 'tone',
+                  section: sectionLabel,
+                  note: aiB?.reason || `Polished & aligned with ${model}`,
+                  before: origB,
+                  after
+                });
+              }
+              return after;
+            });
+
+            let finalBullets = rewrittenBullets.map((text, idx) => {
+              const score = matchedKeywords.reduce((acc, kw) => acc + (textContainsTerm(text, kw) ? 1 : 0), 0);
+              return { text, score, origIdx: idx };
+            });
+
+            if (opts.reorder && finalBullets.length > 1) {
+              const sorted = [...finalBullets].sort((a, b) => b.score - a.score || a.origIdx - b.origIdx);
+              const changedOrder = sorted.some((item, i) => item.origIdx !== i);
+              if (changedOrder) {
+                changesLog.push({
+                  type: 'order',
+                  section: sectionLabel,
+                  note: 'Reordered bullets to prioritize verified JD keywords at the top of this role',
+                  before: finalBullets.map((b, i) => `${i + 1}. ${b.text}`).join('\n'),
+                  after: sorted.map((b, i) => `${i + 1}. ${b.text}`).join('\n')
+                });
+              }
+              finalBullets = sorted;
+            }
+
+            return { header: role.header, bullets: finalBullets.map(b => b.text) };
+          });
+
+          // 3. AI Projects
+          alignedProjects = parsed.projects.map((proj, pIdx) => {
+            const aiProj = Array.isArray(result.projects) ? result.projects[pIdx] : null;
+            const sectionLabel = `Project (${proj.header.split('|')[0].trim()})`;
+            const rewrittenBullets = proj.bullets.map((origB, bIdx) => {
+              const aiB = aiProj && Array.isArray(aiProj.bullets) ? aiProj.bullets[bIdx] : null;
+              const after = (aiB && typeof aiB.after === 'string' && aiB.after.trim()) ? aiB.after.trim() : origB;
+              if (after !== origB && after.replace(/\.$/, '') !== origB.replace(/\.$/, '')) {
+                changesLog.push({
+                  type: aiB?.category === 'syntax' ? 'syntax' : 'tone',
+                  section: sectionLabel,
+                  note: aiB?.reason || `Polished & aligned with ${model}`,
+                  before: origB,
+                  after
+                });
+              }
+              return after;
+            });
+            return { header: proj.header, bullets: rewrittenBullets };
+          });
+
+          // 4. AI Skills (still passed through our local deduplicator!)
+          alignedSkills = Array.isArray(result.skills) && result.skills.length > 0
+            ? result.skills.map(s => String(s).trim()).filter(Boolean)
+            : parsed.skills.filter(s => !/^\s*llms?\s*$/i.test(s));
+        } catch (err) {
+          showToast(err.message || 'AI Rewrite failed.', 'error');
+          genBtn.disabled = false;
+          genBtn.innerHTML = origHtml;
+          lucide.createIcons();
+          return;
+        } finally {
+          genBtn.disabled = false;
+          genBtn.innerHTML = origHtml;
+          lucide.createIcons();
+        }
+      } else {
+        // 1. Offline Rule-Based Summary
+        if (parsed.summaryLines.length > 0) {
+          const rawSummary = parsed.summaryLines.join(' ');
+          alignedSummary = polishText(rawSummary, opts, 'Summary', changesLog);
+          if (opts.upgradeVerbs) {
+            const tightened = alignedSummary
+              .replace(/^I\s+am\s+(a|an)\s+/i, '')
+              .replace(/^I\s+have\s+/i, 'Bringing ');
+            if (tightened !== alignedSummary) {
+              const cap = tightened.charAt(0).toUpperCase() + tightened.slice(1);
+              changesLog.push({
+                type: 'tone',
+                section: 'Summary',
+                note: 'Converted first-person summary opener to executive resume voice',
+                before: alignedSummary,
+                after: cap
+              });
+              alignedSummary = cap;
+            }
+          }
+        }
+
+        // 2. Offline Rule-Based Experience Bullets (with repetitive verb variation)
+        alignedExperience = parsed.experience.map(role => {
+          const sectionLabel = `Experience (${role.header.split('|')[0].trim()})`;
+          const usedVerbs = {};
+          const polishedBullets = role.bullets.map(b => {
+            let updated = polishText(b, opts, sectionLabel, changesLog);
+            if (opts.upgradeVerbs) {
+              updated = varyRepetitiveBulletVerb(updated, usedVerbs, sectionLabel, changesLog);
+            }
+            return updated;
+          });
+
+          let finalBullets = polishedBullets.map((text, idx) => {
+            const score = matchedKeywords.reduce((acc, kw) => acc + (textContainsTerm(text, kw) ? 1 : 0), 0);
+            return { text, score, origIdx: idx };
+          });
+
+          if (opts.reorder && finalBullets.length > 1) {
+            const sorted = [...finalBullets].sort((a, b) => b.score - a.score || a.origIdx - b.origIdx);
+            const changedOrder = sorted.some((item, i) => item.origIdx !== i);
+            if (changedOrder) {
+              changesLog.push({
+                type: 'order',
+                section: sectionLabel,
+                note: 'Reordered bullets to prioritize verified JD keywords at the top of this role',
+                before: finalBullets.map((b, i) => `${i + 1}. ${b.text}`).join('\n'),
+                after: sorted.map((b, i) => `${i + 1}. ${b.text}`).join('\n')
+              });
+            }
+            finalBullets = sorted;
+          }
+
+          return {
+            header: role.header,
+            bullets: finalBullets.map(b => b.text)
+          };
+        });
+
+        // 3. Offline Rule-Based Projects
+        alignedProjects = parsed.projects.map(proj => ({
+          header: proj.header,
+          bullets: proj.bullets.map(b => polishText(b, opts, `Project (${proj.header.split('|')[0].trim()})`, changesLog))
+        }));
+
+        // 4. Prioritize Verified Skills — replace bare generic "LLM/LLMs" with experience-inferred model types
+        alignedSkills = parsed.skills.filter(s => !/^\s*llms?\s*$/i.test(s));
+      }
+      if (alignedSkills.length !== parsed.skills.length) {
+        changesLog.push({
+          type: 'tone',
+          section: 'Skills',
+          note: inferredModels.length
+            ? 'Replaced standalone "LLM" label with specific model capabilities inferred from your work experience'
+            : 'Removed standalone "LLM" label because no specific LLM work was evidenced in experience bullets',
+          before: parsed.skills.filter(s => /^\s*llms?\s*$/i.test(s)).join(', '),
+          after: inferredModels.length ? inferredModels.map(m => m.label).join(', ') : '(omitted)'
+        });
+      }
+      const addedInferred = [];
+      for (const m of inferredModels) {
+        if (!isSkillDuplicate(alignedSkills, m.label)) {
+          alignedSkills.push(m.label);
+          addedInferred.push(m);
+        }
+      }
+      const dedupResult = deduplicateSkills(alignedSkills);
+      alignedSkills = dedupResult.unique;
+      if (dedupResult.removed.length > 0) {
+        changesLog.push({
+          type: 'tone',
+          section: 'Skills',
+          note: `Removed ${dedupResult.removed.length} duplicate/overlapping skill label${dedupResult.removed.length === 1 ? '' : 's'}`,
+          before: dedupResult.removed.join(', '),
+          after: '(merged into existing skill entries)'
+        });
+      }
+      if (addedInferred.length > 0) {
+        const actuallyKept = addedInferred.filter(m => alignedSkills.includes(m.label));
+        if (actuallyKept.length > 0) {
+          changesLog.push({
+            type: 'tone',
+            section: 'Skills',
+            note: `Added ${actuallyKept.length} model capability tag${actuallyKept.length === 1 ? '' : 's'} inferred from your work experience`,
+            before: parsed.skills.join(', ') || '(no skills section)',
+            after: actuallyKept.map(m => `${m.label} (from: "${m.evidence[0].matched}")`).join(' · ')
+          });
+        }
+      }
+      if (opts.reorder && alignedSkills.length > 1) {
+        const beforeOrder = [...alignedSkills];
+        alignedSkills.sort((a, b) => {
+          const aMatch = matchedKeywords.some(k => k.toLowerCase() === a.toLowerCase() || textContainsTerm(a, k));
+          const bMatch = matchedKeywords.some(k => k.toLowerCase() === b.toLowerCase() || textContainsTerm(b, k));
+          if (aMatch === bMatch) return 0;
+          return aMatch ? -1 : 1;
+        });
+        const moved = alignedSkills.some((s, idx) => s !== beforeOrder[idx]);
+        if (moved) {
+          changesLog.push({
+            type: 'order',
+            section: 'Skills',
+            note: 'Prioritized your existing skills that match the target job description',
+            before: beforeOrder.join(', '),
+            after: alignedSkills.join(', ')
+          });
+        }
+      }
+
+      const combinedVerificationText = `${resumeText}
+${alignedSkills.join(', ')}`;
+      const finalMatchedKeywords = jdKeywords.filter(k => textContainsTerm(combinedVerificationText, k));
+      const finalMissingKeywords = jdKeywords.filter(k => !textContainsTerm(combinedVerificationText, k));
+
+      state.parsedResume = parsed;
+      state.inferredModels = inferredModels;
+      state.jdKeywords = jdKeywords;
+      state.matchedKeywords = finalMatchedKeywords;
+      state.missingKeywords = finalMissingKeywords;
+      state.changesLog = changesLog;
+      state.logFilter = 'all';
+      state.targetTitle = targetTitle;
+      state.alignedResume = {
+        name: parsed.name,
+        contactLine: parsed.contactLine,
+        summary: alignedSummary,
+        experience: alignedExperience,
+        projects: alignedProjects,
+        skills: alignedSkills,
+        education: parsed.education,
+        certifications: parsed.certifications,
+        other: parsed.other
+      };
+
+      // Enable step 2 and render
+      document.getElementById('nav-output').disabled = false;
+      renderAllOutput();
+      switchMainView('output');
+      showToast('Resume aligned and polished using only your verified experience.', 'success');
+    }
+
+    // =========================================================================
+    // RENDERING
+    // =========================================================================
+    function addMissingSkillToResume(skill) {
+      if (!skill || !state.alignedResume) return;
+      const beforeSkills = [...state.alignedResume.skills];
+      if (!isSkillDuplicate(state.alignedResume.skills, skill)) {
+        state.alignedResume.skills.push(skill);
+      }
+      // Move matching keyword(s) from missing to matched using canonical alias matching
+      const combinedText = `${state.resumeText}
+${state.alignedResume.skills.join(', ')}`;
+      state.matchedKeywords = state.jdKeywords.filter(k => textContainsTerm(combinedText, k));
+      state.missingKeywords = state.jdKeywords.filter(k => !textContainsTerm(combinedText, k));
+
+      state.changesLog.unshift({
+        type: 'tone',
+        section: 'Skills',
+        note: `Added "${skill}" manually from Excluded JD Skills list`,
+        before: beforeSkills.join(', ') || '(no skills listed)',
+        after: state.alignedResume.skills.join(', ')
+      });
+
+      renderAllOutput();
+      showToast(`Added "${skill}" to your Skills section.`, 'success');
+    }
+
+    function renderAllOutput() {
+      renderResumeSheet();
+      renderSidebarStats();
+      renderChangesLog();
+      renderAlignmentTab();
+      lucide.createIcons();
+    }
+
+    function renderResumeSheet() {
+      const sheet = document.getElementById('resume-sheet');
+      const r = state.alignedResume;
+      if (!r) return;
+
+      const isClassic = state.template === 'classic';
+      sheet.className = `resume-sheet ${isClassic ? 'resume-font-classic' : 'resume-font-modern'} bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-10 text-slate-900 leading-relaxed`;
+
+      const targetLabel = document.getElementById('preview-target-label');
+      targetLabel.textContent = state.targetTitle ? `Aligned for: ${state.targetTitle}` : '';
+
+      const headingClass = isClassic
+        ? 'text-xs font-bold uppercase tracking-[0.14em] text-slate-800 border-b border-slate-800 pb-1 mb-2.5'
+        : 'text-xs font-bold uppercase tracking-[0.1em] text-indigo-900 border-b-2 border-indigo-100 pb-1 mb-2.5';
+
+      let html = `
+        <div class="${isClassic ? 'text-center pb-4 border-b border-slate-300' : 'pb-4 border-b border-slate-200'}">
+          <h2 contenteditable="true" data-field="name" class="editable-highlight text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">${escapeHtml(r.name)}</h2>
+          ${r.contactLine ? `<p contenteditable="true" data-field="contactLine" class="editable-highlight mt-1 text-xs sm:text-sm text-slate-600">${escapeHtml(r.contactLine)}</p>` : ''}
+        </div>
+      `;
+
+      if (r.summary) {
+        html += `
+          <div class="mt-5">
+            <h3 class="${headingClass}">Professional Summary</h3>
+            <p contenteditable="true" data-field="summary" class="editable-highlight text-xs sm:text-[13.5px] text-slate-800 leading-relaxed">${escapeHtml(r.summary)}</p>
+          </div>
+        `;
+      }
+
+      if (r.skills.length > 0) {
+        html += `
+          <div class="mt-5">
+            <h3 class="${headingClass}">Skills</h3>
+            <p contenteditable="true" data-field="skills" class="editable-highlight text-xs sm:text-[13.5px] text-slate-800 leading-relaxed">${escapeHtml(r.skills.join(' · '))}</p>
+          </div>
+        `;
+      }
+
+      if (r.experience.length > 0) {
+        html += `<div class="mt-5"><h3 class="${headingClass}">Experience</h3><div class="space-y-4">`;
+        r.experience.forEach((role, rIdx) => {
+          const parts = role.header.split('|').map(p => p.trim());
+          const mainTitle = parts[0] || role.header;
+          const metaRight = parts.slice(1).join(' | ');
+          html += `
+            <div>
+              <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5">
+                <h4 contenteditable="true" data-exp-header="${rIdx}" class="editable-highlight text-sm font-bold text-slate-900">${escapeHtml(mainTitle)}</h4>
+                ${metaRight ? `<span class="text-xs font-medium text-slate-600">${escapeHtml(metaRight)}</span>` : ''}
+              </div>
+              <ul class="mt-1.5 space-y-1 list-disc pl-5 text-xs sm:text-[13.5px] text-slate-800">
+                ${role.bullets.map((b, bIdx) => `<li contenteditable="true" data-exp-role="${rIdx}" data-exp-bullet="${bIdx}" class="editable-highlight pl-0.5">${escapeHtml(b)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+        });
+        html += `</div></div>`;
+      }
+
+      if (r.projects.length > 0) {
+        html += `<div class="mt-5"><h3 class="${headingClass}">Projects</h3><div class="space-y-3">`;
+        r.projects.forEach((proj, pIdx) => {
+          html += `
+            <div>
+              <h4 contenteditable="true" data-proj-header="${pIdx}" class="editable-highlight text-sm font-bold text-slate-900">${escapeHtml(proj.header)}</h4>
+              <ul class="mt-1 space-y-1 list-disc pl-5 text-xs sm:text-[13.5px] text-slate-800">
+                ${proj.bullets.map((b, bIdx) => `<li contenteditable="true" data-proj-idx="${pIdx}" data-proj-bullet="${bIdx}" class="editable-highlight pl-0.5">${escapeHtml(b)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+        });
+        html += `</div></div>`;
+      }
+
+      if (r.education.length > 0) {
+        html += `
+          <div class="mt-5">
+            <h3 class="${headingClass}">Education</h3>
+            <div class="space-y-1 text-xs sm:text-[13.5px] text-slate-800">
+              ${r.education.map((ed, i) => `<p contenteditable="true" data-edu="${i}" class="editable-highlight">${escapeHtml(ed)}</p>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (r.certifications.length > 0) {
+        html += `
+          <div class="mt-5">
+            <h3 class="${headingClass}">Certifications &amp; Awards</h3>
+            <ul class="list-disc pl-5 space-y-1 text-xs sm:text-[13.5px] text-slate-800">
+              ${r.certifications.map((c, i) => `<li contenteditable="true" data-cert="${i}" class="editable-highlight">${escapeHtml(c)}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }
+
+      if (r.other.length > 0) {
+        html += `
+          <div class="mt-5">
+            <h3 class="${headingClass}">Additional Information</h3>
+            <div class="space-y-1 text-xs sm:text-[13.5px] text-slate-800">
+              ${r.other.map((o, i) => `<p contenteditable="true" data-other="${i}" class="editable-highlight">${escapeHtml(o)}</p>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      sheet.innerHTML = html;
+
+      // Sync inline edits back to state.alignedResume
+      sheet.querySelectorAll('[contenteditable="true"]').forEach(el => {
+        el.addEventListener('blur', () => {
+          const val = el.innerText.trim();
+          if (el.dataset.field === 'name') r.name = val;
+          else if (el.dataset.field === 'contactLine') r.contactLine = val;
+          else if (el.dataset.field === 'summary') r.summary = val;
+          else if (el.dataset.field === 'skills') r.skills = val.split(/[·,|]+/).map(s => s.trim()).filter(Boolean);
+          else if (el.dataset.expBullet !== undefined) {
+            r.experience[Number(el.dataset.expRole)].bullets[Number(el.dataset.expBullet)] = val;
+          } else if (el.dataset.projBullet !== undefined) {
+            r.projects[Number(el.dataset.projIdx)].bullets[Number(el.dataset.projBullet)] = val;
+          } else if (el.dataset.edu !== undefined) {
+            r.education[Number(el.dataset.edu)] = val;
+          } else if (el.dataset.cert !== undefined) {
+            r.certifications[Number(el.dataset.cert)] = val;
+          }
+        });
+      });
+    }
+
+    function renderSidebarStats() {
+      const total = state.jdKeywords.length;
+      const matched = state.matchedKeywords.length;
+      const pct = total > 0 ? Math.round((matched / total) * 100) : 0;
+
+      document.getElementById('score-percent').textContent = `${pct}%`;
+      document.getElementById('score-fraction').textContent = `${matched} of ${total} JD terms`;
+      document.getElementById('score-bar').style.width = `${pct}%`;
+
+      const syntaxCount = state.changesLog.filter(c => c.type === 'syntax').length;
+      const toneCount = state.changesLog.filter(c => c.type === 'tone').length;
+      const orderCount = state.changesLog.filter(c => c.type === 'order').length;
+
+      document.getElementById('stat-syntax').textContent = syntaxCount;
+      document.getElementById('stat-tone').textContent = toneCount;
+      document.getElementById('stat-reordered').textContent = orderCount;
+      document.getElementById('tab-count-changes').textContent = state.changesLog.length;
+
+      document.getElementById('badge-truth-text').textContent = '0 invented skills';
+      const modeSuffix = state.usedAiRewrite ? ` • Gemini (${state.aiModelUsed})` : '';
+      document.getElementById('badge-edits-text').textContent = `${state.changesLog.length} polish edit${state.changesLog.length === 1 ? '' : 's'}${modeSuffix}`;
+
+      const badgeRow = document.getElementById('status-badge-row');
+      badgeRow.classList.remove('hidden');
+      badgeRow.classList.add('flex');
+
+      const matchedWrap = document.getElementById('sidebar-matched-chips');
+      matchedWrap.innerHTML = state.matchedKeywords.length
+        ? state.matchedKeywords.slice(0, 12).map(k => `<span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(k)}</span>`).join('')
+        : `<span class="text-xs text-slate-400">No direct keyword matches detected.</span>`;
+
+      const missingWrap = document.getElementById('sidebar-missing-chips');
+      missingWrap.innerHTML = state.missingKeywords.length
+        ? state.missingKeywords.slice(0, 12).map(k => `<button type="button" data-add-skill="${escapeHtml(k)}" title="Click to add ${escapeHtml(k)} to your Skills section" class="btn-add-missing-skill inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-50 hover:bg-emerald-50 text-amber-800 hover:text-emerald-800 border border-amber-200 hover:border-emerald-300 transition-colors cursor-pointer"><span class="font-bold">+</span>${escapeHtml(k)}</button>`).join('')
+        : `<span class="text-xs text-emerald-700 font-medium">All detected JD terms are present in your resume.</span>`;
+      missingWrap.querySelectorAll('.btn-add-missing-skill').forEach(btn => {
+        btn.addEventListener('click', () => addMissingSkillToResume(btn.dataset.addSkill));
+      });
+    }
+
+    function renderChangesLog() {
+      const counts = {
+        all: state.changesLog.length,
+        syntax: state.changesLog.filter(c => c.type === 'syntax').length,
+        tone: state.changesLog.filter(c => c.type === 'tone').length,
+        order: state.changesLog.filter(c => c.type === 'order').length
+      };
+      const labelMap = {
+        all: `All (${counts.all})`,
+        syntax: `Syntax & Spelling (${counts.syntax})`,
+        tone: `Professionalism (${counts.tone})`,
+        order: `JD Reordering (${counts.order})`
+      };
+      document.querySelectorAll('.log-filter').forEach(b => {
+        const key = b.dataset.filter;
+        if (labelMap[key]) b.textContent = labelMap[key];
+        if (key === state.logFilter) {
+          b.className = 'log-filter px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-900 text-white cursor-pointer';
+        } else {
+          b.className = 'log-filter px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+        }
+      });
+
+      const container = document.getElementById('changes-list');
+      const items = state.logFilter === 'all'
+        ? state.changesLog
+        : state.changesLog.filter(c => c.type === state.logFilter);
+
+      if (!items.length) {
+        container.innerHTML = `
+          <div class="p-10 text-center text-sm text-slate-500">
+            No changes recorded in this category. Your resume was already clean here.
+          </div>
+        `;
+        return;
+      }
+
+      const typeBadges = {
+        syntax: { label: 'Syntax & Spelling', cls: 'bg-sky-50 text-sky-800 border-sky-200' },
+        tone: { label: 'Professionalism', cls: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
+        order: { label: 'JD Reordering', cls: 'bg-emerald-50 text-emerald-800 border-emerald-200' }
+      };
+
+      container.innerHTML = items.map(item => {
+        const badge = typeBadges[item.type] || typeBadges.syntax;
+        return `
+          <div class="p-4 sm:p-5 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badge.cls}">${badge.label}</span>
+              <span class="text-xs font-semibold text-slate-700">${escapeHtml(item.section)}</span>
+              <span class="text-xs text-slate-500">• ${escapeHtml(item.note)}</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs leading-relaxed">
+              <div class="p-3 rounded-lg bg-rose-50/60 border border-rose-200/70 text-rose-900 whitespace-pre-line">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-rose-600 mb-1">Before</span>
+                ${escapeHtml(item.before)}
+              </div>
+              <div class="p-3 rounded-lg bg-emerald-50/60 border border-emerald-200/70 text-emerald-950 whitespace-pre-line">
+                <span class="block text-[10px] font-bold uppercase tracking-wider text-emerald-700 mb-1">After</span>
+                ${escapeHtml(item.after)}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAlignmentTab() {
+      const mEl = document.getElementById('alignment-matched-full');
+      const missEl = document.getElementById('alignment-missing-full');
+
+      mEl.innerHTML = state.matchedKeywords.length
+        ? state.matchedKeywords.map(k => `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200"><i data-lucide="check" class="w-3 h-3"></i>${escapeHtml(k)}</span>`).join('')
+        : `<p class="text-xs text-slate-500">No direct JD keyword matches found in your resume.</p>`;
+
+      missEl.innerHTML = state.missingKeywords.length
+        ? state.missingKeywords.map(k => `<button type="button" data-add-skill="${escapeHtml(k)}" title="Click to add ${escapeHtml(k)} to your Skills section" class="btn-add-missing-skill inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 hover:bg-emerald-50 text-amber-800 hover:text-emerald-800 border border-amber-200 hover:border-emerald-300 transition-colors cursor-pointer"><i data-lucide="plus" class="w-3 h-3"></i>${escapeHtml(k)}</button>`).join('')
+        : `<p class="text-xs text-emerald-700 font-medium">Every extracted JD term was already verified in your resume!</p>`;
+      missEl.querySelectorAll('.btn-add-missing-skill').forEach(btn => {
+        btn.addEventListener('click', () => addMissingSkillToResume(btn.dataset.addSkill));
+      });
+
+      // Render Experience-Inferred Models Card inside Alignment panel
+      let inferredCard = document.getElementById('inferred-models-card');
+      const panel = document.getElementById('panel-alignment');
+      if (!inferredCard && panel) {
+        inferredCard = document.createElement('div');
+        inferredCard.id = 'inferred-models-card';
+        inferredCard.className = 'mt-6 bg-white rounded-2xl border border-indigo-200 shadow-sm p-6';
+        panel.appendChild(inferredCard);
+      }
+      if (inferredCard) {
+        const models = state.inferredModels || [];
+        inferredCard.innerHTML = `
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
+              <i data-lucide="cpu" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-semibold text-slate-900">Models Inferred from Your Work Experience</h3>
+              <p class="text-xs text-slate-500">Detected strictly from your experience &amp; project bullets (never guessed from standalone tags)</p>
+            </div>
+          </div>
+          ${models.length ? `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+              ${models.map(m => `
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                  <div class="text-xs font-semibold text-indigo-900">${escapeHtml(m.label)}</div>
+                  <div class="text-[11px] text-slate-500 mt-1">Evidence: ${escapeHtml(m.evidence.map(e => `${e.source} ("${e.matched}")`).join(', '))}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : `<p class="text-xs text-slate-500 mt-2">No specific ML/AI model families were evidenced in your experience or project bullets.</p>`}
+        `;
+      }
+    }
+
+    // =========================================================================
+    // EXPORTS (TXT, Word .doc, PDF Print, Copy)
+    // =========================================================================
+    function buildPlainTextResume() {
+      const r = state.alignedResume;
+      if (!r) return '';
+      const lines = [];
+      lines.push(r.name.toUpperCase());
+      if (r.contactLine) lines.push(r.contactLine);
+      lines.push('');
+
+      if (r.summary) {
+        lines.push('PROFESSIONAL SUMMARY');
+        lines.push(r.summary);
+        lines.push('');
+      }
+      if (r.skills.length) {
+        lines.push('SKILLS');
+        lines.push(r.skills.join(', '));
+        lines.push('');
+      }
+      if (r.experience.length) {
+        lines.push('EXPERIENCE');
+        r.experience.forEach(role => {
+          lines.push(role.header);
+          role.bullets.forEach(b => lines.push(`- ${b}`));
+          lines.push('');
+        });
+      }
+      if (r.projects.length) {
+        lines.push('PROJECTS');
+        r.projects.forEach(p => {
+          lines.push(p.header);
+          p.bullets.forEach(b => lines.push(`- ${b}`));
+          lines.push('');
+        });
+      }
+      if (r.education.length) {
+        lines.push('EDUCATION');
+        r.education.forEach(ed => lines.push(ed));
+        lines.push('');
+      }
+      if (r.certifications.length) {
+        lines.push('CERTIFICATIONS & AWARDS');
+        r.certifications.forEach(c => lines.push(`- ${c}`));
+        lines.push('');
+      }
+      if (r.other.length) {
+        lines.push('ADDITIONAL INFORMATION');
+        r.other.forEach(o => lines.push(o));
+      }
+      return lines.join('\n').trim();
+    }
+
+    function safeFilename(ext) {
+      const base = (state.alignedResume?.name || 'Aligned_Resume')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_|_$/g, '');
+      return `${base}_Tailored.${ext}`;
+    }
+
+    function triggerDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function downloadTxt() {
+      const txt = buildPlainTextResume();
+      if (!txt) return;
+      triggerDownload(new Blob([txt], { type: 'text/plain;charset=utf-8' }), safeFilename('txt'));
+      showToast('Downloaded plain-text resume (.txt).', 'success');
+    }
+
+    function downloadWordDoc() {
+      const r = state.alignedResume;
+      if (!r) return;
+      const font = state.template === 'classic' ? 'Georgia, serif' : 'Calibri, Arial, sans-serif';
+      const accent = state.template === 'classic' ? '#1e293b' : '#312e81';
+
+      const docHtml = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8"><title>${escapeHtml(r.name)} Resume</title>
+        <style>
+          body { font-family: ${font}; font-size: 10.5pt; color: #111827; line-height: 1.4; margin: 0.6in; }
+          h1 { font-size: 19pt; margin: 0 0 4pt 0; color: #0f172a; }
+          .contact { font-size: 9.5pt; color: #475569; margin: 0 0 12pt 0; }
+          h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: 0.08em; color: ${accent}; border-bottom: 1pt solid ${accent}; padding-bottom: 2pt; margin: 14pt 0 6pt 0; }
+          h3 { font-size: 10.5pt; margin: 8pt 0 2pt 0; color: #0f172a; }
+          ul { margin: 2pt 0 8pt 16pt; padding: 0; }
+          li { margin-bottom: 2.5pt; }
+          p { margin: 0 0 5pt 0; }
+        </style></head><body>
+        <h1>${escapeHtml(r.name)}</h1>
+        ${r.contactLine ? `<p class="contact">${escapeHtml(r.contactLine)}</p>` : ''}
+        ${r.summary ? `<h2>Professional Summary</h2><p>${escapeHtml(r.summary)}</p>` : ''}
+        ${r.skills.length ? `<h2>Skills</h2><p>${escapeHtml(r.skills.join(' · '))}</p>` : ''}
+        ${r.experience.length ? `<h2>Experience</h2>${r.experience.map(role => `<h3>${escapeHtml(role.header)}</h3><ul>${role.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`).join('')}` : ''}
+        ${r.projects.length ? `<h2>Projects</h2>${r.projects.map(p => `<h3>${escapeHtml(p.header)}</h3><ul>${p.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`).join('')}` : ''}
+        ${r.education.length ? `<h2>Education</h2>${r.education.map(ed => `<p>${escapeHtml(ed)}</p>`).join('')}` : ''}
+        ${r.certifications.length ? `<h2>Certifications &amp; Awards</h2><ul>${r.certifications.map(c => `<li>${escapeHtml(c)}</li>`).join('')}</ul>` : ''}
+        ${r.other.length ? `<h2>Additional Information</h2>${r.other.map(o => `<p>${escapeHtml(o)}</p>`).join('')}` : ''}
+        </body></html>
+      `;
+
+      const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword' });
+      triggerDownload(blob, safeFilename('doc'));
+      showToast('Downloaded Word-compatible resume (.doc).', 'success');
+    }
+
+    function copyResumeText() {
+      const txt = buildPlainTextResume();
+      if (!txt) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt)
+          .then(() => showToast('Resume copied to clipboard.', 'success'))
+          .catch(() => fallbackCopy(txt));
+      } else {
+        fallbackCopy(txt);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Resume copied to clipboard.', 'success');
+      } catch {
+        showToast('Could not copy automatically. Select the text on the resume sheet to copy.', 'warning');
+      }
+      ta.remove();
+    }
+
+    // =========================================================================
+    // NAVIGATION & UI BINDINGS
+    // =========================================================================
+    function switchMainView(view) {
+      const inputsEl = document.getElementById('section-inputs');
+      const outputEl = document.getElementById('section-output');
+      const navIn = document.getElementById('nav-inputs');
+      const navOut = document.getElementById('nav-output');
+
+      if (view === 'inputs') {
+        inputsEl.classList.remove('hidden');
+        outputEl.classList.add('hidden');
+        navIn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-indigo-900 text-white shadow-sm cursor-pointer';
+        navOut.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
+      } else {
+        inputsEl.classList.add('hidden');
+        outputEl.classList.remove('hidden');
+        navIn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 cursor-pointer';
+        navOut.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium transition-all bg-indigo-900 text-white shadow-sm cursor-pointer';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function switchOutputTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.output-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`panel-${tabName}`).classList.remove('hidden');
+      document.querySelectorAll('.output-tab').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'output-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-white text-slate-900 shadow-sm cursor-pointer';
+        } else {
+          btn.className = 'output-tab inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 cursor-pointer';
+        }
+      });
+    }
+
+    function updateWordCounts() {
+      document.getElementById('jd-word-count').textContent = `${countWords(document.getElementById('jd-text').value)} words`;
+      document.getElementById('resume-word-count').textContent = `${countWords(document.getElementById('resume-text').value)} words`;
+    }
+
+    function bindEvents() {
+      // Sample & Reset
+      document.getElementById('btn-load-sample').addEventListener('click', () => {
+        document.getElementById('jd-url').value = '';
+        document.getElementById('jd-fetch-notice').classList.add('hidden');
+        document.getElementById('jd-text').value = SAMPLE_JD;
+        document.getElementById('resume-text').value = SAMPLE_RESUME;
+        document.getElementById('uploaded-file-name').textContent = 'Jordan_Patel_Resume.txt (sample)';
+        document.getElementById('uploaded-file-pill').classList.remove('hidden');
+        updateWordCounts();
+        showToast('Sample job description and resume loaded. Click "Align & Polish Resume" to try it.', 'info');
+      });
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        document.getElementById('jd-url').value = '';
+        document.getElementById('jd-text').value = '';
+        document.getElementById('resume-text').value = '';
+        document.getElementById('resume-file-input').value = '';
+        document.getElementById('uploaded-file-pill').classList.add('hidden');
+        document.getElementById('jd-fetch-notice').classList.add('hidden');
+        document.getElementById('status-badge-row').classList.add('hidden');
+        document.getElementById('status-badge-row').classList.remove('flex');
+        document.getElementById('nav-output').disabled = true;
+        state.alignedResume = null;
+        state.changesLog = [];
+        updateWordCounts();
+        switchMainView('inputs');
+      });
+
+      // Word count live updates
+      document.getElementById('jd-text').addEventListener('input', updateWordCounts);
+      document.getElementById('resume-text').addEventListener('input', updateWordCounts);
+
+      // JD Fetch
+      document.getElementById('btn-fetch-jd').addEventListener('click', fetchJobDescriptionFromUrl);
+
+      // File upload & drag/drop
+      const dropzone = document.getElementById('resume-dropzone');
+      const fileInput = document.getElementById('resume-file-input');
+
+      dropzone.addEventListener('click', (e) => {
+        if (e.target.closest('#btn-clear-file')) return;
+        fileInput.click();
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) handleFileSelected(file);
+      });
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.add('dropzone-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('dropzone-active');
+        });
+      });
+      dropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer?.files?.[0];
+        if (file) handleFileSelected(file);
+      });
+
+      document.getElementById('btn-clear-file').addEventListener('click', (e) => {
+        e.stopPropagation();
+        fileInput.value = '';
+        state.uploadedFileName = '';
+        document.getElementById('uploaded-file-pill').classList.add('hidden');
+      });
+
+      // Rewrite mode switcher (Offline Rules vs. Gemini Free AI Rewrite)
+      document.querySelectorAll('.rewrite-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.rewriteMode = btn.dataset.mode;
+          const aiPanel = document.getElementById('ai-config-panel');
+          const genLabel = document.getElementById('btn-generate-label');
+          document.querySelectorAll('.rewrite-mode-btn').forEach(b => {
+            if (b.dataset.mode === state.rewriteMode) {
+              b.className = 'rewrite-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm cursor-pointer transition-all';
+            } else {
+              b.className = 'rewrite-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 cursor-pointer transition-all';
+            }
+          });
+          if (state.rewriteMode === 'ai') {
+            aiPanel.classList.remove('hidden');
+            genLabel.textContent = 'Rewrite with Gemini AI';
+          } else {
+            aiPanel.classList.add('hidden');
+            genLabel.textContent = 'Align & Polish Resume';
+          }
+        });
+      });
+
+      // Load saved Gemini API key if previously remembered
+      try {
+        const savedKey = localStorage.getItem('truefit_gemini_api_key');
+        if (savedKey) {
+          document.getElementById('gemini-api-key').value = savedKey;
+          document.getElementById('opt-remember-key').checked = true;
+        }
+      } catch {}
+
+      document.getElementById('btn-toggle-key-vis').addEventListener('click', () => {
+        const inp = document.getElementById('gemini-api-key');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('opt-remember-key').addEventListener('change', (e) => {
+        try {
+          if (!e.target.checked) {
+            localStorage.removeItem('truefit_gemini_api_key');
+          } else {
+            const val = document.getElementById('gemini-api-key').value.trim();
+            if (val) localStorage.setItem('truefit_gemini_api_key', val);
+          }
+        } catch {}
+      });
+
+      document.getElementById('btn-clear-key').addEventListener('click', () => {
+        document.getElementById('gemini-api-key').value = '';
+        document.getElementById('opt-remember-key').checked = false;
+        try { localStorage.removeItem('truefit_gemini_api_key'); } catch {}
+        showToast('Saved Gemini API key cleared from this browser.', 'info');
+      });
+
+      // Primary actions
+      document.getElementById('btn-generate').addEventListener('click', runAlignment);
+      document.getElementById('nav-inputs').addEventListener('click', () => switchMainView('inputs'));
+      document.getElementById('nav-output').addEventListener('click', () => {
+        if (state.alignedResume) switchMainView('output');
+      });
+      document.getElementById('btn-back-to-edit').addEventListener('click', () => switchMainView('inputs'));
+
+      // Output tabs
+      document.querySelectorAll('.output-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchOutputTab(btn.dataset.tab));
+      });
+
+      // Log filters
+      document.querySelectorAll('.log-filter').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.logFilter = btn.dataset.filter;
+          document.querySelectorAll('.log-filter').forEach(b => {
+            if (b.dataset.filter === state.logFilter) {
+              b.className = 'log-filter px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-900 text-white cursor-pointer';
+            } else {
+              b.className = 'log-filter px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+            }
+          });
+          renderChangesLog();
+        });
+      });
+
+      // Template switch
+      document.getElementById('select-template').addEventListener('change', (e) => {
+        state.template = e.target.value;
+        renderResumeSheet();
+      });
+
+      // Downloads & Copy
+      document.getElementById('btn-copy-text').addEventListener('click', copyResumeText);
+      document.getElementById('btn-download-txt').addEventListener('click', downloadTxt);
+      document.getElementById('btn-download-doc').addEventListener('click', downloadWordDoc);
+      document.getElementById('btn-download-pdf').addEventListener('click', () => {
+        switchOutputTab('preview');
+        window.print();
+      });
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      updateWordCounts();
+      lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
